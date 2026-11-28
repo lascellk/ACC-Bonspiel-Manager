@@ -339,7 +339,8 @@ function renderLive() {
 async function openWithBonspiels(button, makeDraw) {
   button.disabled = true;
   try {
-    bonspiels = (await get('bonspiels')).bonspiels;
+    // Fresh logos too, so a logo added since the page opened isn't lost on save.
+    [bonspiels, logos] = await Promise.all([get('bonspiels').then((result) => result.bonspiels), loadLogos()]);
     renderTvView();
   } catch (error) {
     // Keep the list loaded earlier.
@@ -392,10 +393,12 @@ $('#draw-dialog').addEventListener('change', (event) => {
 });
 
 // A team picked from the list brings its logo. A typed name leaves the logo alone.
+// logoOptions keeps any chosen id as an option, so a missing one is added rather than turning into Initials.
 $('#draw-dialog').addEventListener('input', (event) => {
   const slot = /^team(\d)-(\d)$/.exec(event.target.name);
   const team = slot && sourceTeams.find((item) => item.name === event.target.value);
-  if (team) event.currentTarget.querySelector(`[name=logo${slot[1]}-${slot[2]}]`).value = team.logo;
+  const select = team && event.currentTarget.querySelector(`[name=logo${slot[1]}-${slot[2]}]`);
+  if (select) select.innerHTML = logoOptions(logos, team.logo);
 });
 
 $('#draw-dialog').addEventListener('submit', (event) => {
