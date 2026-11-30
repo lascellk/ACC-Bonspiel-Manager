@@ -243,3 +243,10 @@ test('a lockout email that cannot be sent still locks, and goes to LOCKOUT_EMAIL
   for (let i = 0; i < 10; i++) api.post({ pin: 'x', action: 'login' });
   assert.equal(api.emails[0].to, 'someone@example.com');
 });
+
+test('CCM text is decoded twice, so a name CCM stored HTML-escaped comes out plain', () => {
+  const { context } = loadBackend();
+  assert.equal(context.xmlText('Caroline O&amp;#039;Farrell'), "Caroline O'Farrell");
+  assert.equal(context.xmlText('Smith &amp;amp; Sons &lt;A&gt; &#x27;x&#x27;'), "Smith & Sons <A> 'x'");
+  assert.equal(context.xmlText('Plain name'), 'Plain name');
+});

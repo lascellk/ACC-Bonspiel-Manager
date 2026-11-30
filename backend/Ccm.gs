@@ -107,8 +107,18 @@ function xlsxRows(blob) {
   return parseXlsxSheet(sheet.getDataAsString('UTF-8'), shared ? shared.getDataAsString('UTF-8') : '');
 }
 
+// Text from the export's XML. CCM stores names already HTML-escaped (O'Farrell as O&#039;Farrell), and the Excel
+// export escapes them again, so this decodes twice: the XML layer, then CCM's own.
 function xmlText(s) {
-  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  return entityText(entityText(s));
+}
+
+function entityText(s) {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|lt|gt|quot|apos|amp);/gi, function (all, code) {
+    var c = code.toLowerCase();
+    if (c.charAt(0) === '#') return String.fromCharCode(c.charAt(1) === 'x' ? parseInt(c.slice(2), 16) : Number(c.slice(1)));
+    return { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' }[c];
+  });
 }
 
 // The first worksheet of an .xlsx as rows of strings.
