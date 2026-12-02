@@ -85,7 +85,7 @@ function ccmFetch(session, url, options) {
 var CCM_EXPORT = CCM_BASE + '?option=com_eventbooking&task=registrant.export';
 var CCM_POSITIONS = { skip: 'skip', mate: 'vice', vice: 'vice', third: 'vice', second: 'second', lead: 'lead' };
 
-// The positions a registrant chose, from the Preferred Position list (one choice) or the Positions checkboxes
+// The positions a registrant chose, from the Preferred Position list (one choice) or the Player Position checkboxes
 // (any number, exported as text such as "Skip, Vice" or ["Skip","Vice"]).
 function ccmPositions(text) {
   var out = [];
@@ -169,6 +169,10 @@ function registrantsFromRows(rows) {
     var i = head.indexOf(name);
     return i < 0 || row[i] === undefined ? '' : String(row[i]).trim();
   };
+  // Every column whose title mentions a position (such as Preferred Position or Player Position), so renaming the
+  // registration form's fields doesn't lose them.
+  var positionCols = [];
+  head.forEach(function (h, i) { if (/position/i.test(h)) positionCols.push(i); });
   var size = function (row) { return Number(get(row, '#Registrants')) || 1; };
   var data = rows.slice(1).filter(function (row) { return get(row, 'ID'); });
   var hasPlayers = {};
@@ -184,7 +188,7 @@ function registrantsFromRows(rows) {
       eventDate: date ? date[3] + '-' + ('0' + date[1]).slice(-2) + '-' + ('0' + date[2]).slice(-2) : '',
       name: (get(row, 'First Name') + ' ' + get(row, 'Last Name')).replace(/\s+/g, ' ').trim(),
       email: get(row, 'Email'), status: get(row, 'Payment Status'), drawTime: get(row, 'Draw Time'),
-      notes: get(row, 'Notes to the Club'), positions: ccmPositions(get(row, 'Preferred Position') + ',' + get(row, 'Positions')), group: get(row, 'Group:')
+      notes: get(row, 'Notes to the Club'), positions: ccmPositions(positionCols.map(function (i) { return row[i] === undefined ? '' : String(row[i]); }).join(',')), group: get(row, 'Group:')
     };
   });
 }

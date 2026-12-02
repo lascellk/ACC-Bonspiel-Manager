@@ -6,7 +6,7 @@ const admin = (api, body) => api.post({ pin: '1234', ...body });
 const scorer = (api, body) => api.post({ pin: '0000', ...body });
 const settings = { ends: 8, minutes: 95 };
 const HEAD = ['ID', 'Event ID', 'Event', 'Event Date', 'First Name', 'Last Name', 'Email', 'Draw Time', 'Notes to the Club',
-  'Preferred Position', 'Positions', 'Payment Status'];
+  'Preferred Position', 'Player Position', 'Payment Status'];
 const row = (id, event, first, status = 'Paid', extra = {}) => HEAD.map((name) => ({
   ID: id, 'Event ID': event, Event: event === '190' ? '2026-27 Turkey Spiel ' : 'Other  event', 'Event Date': '11-21-2026 9:00 am',
   'First Name': first, 'Last Name': 'Player', Email: `${first.toLowerCase()}@example.com`, 'Payment Status': status, ...extra,
@@ -34,8 +34,8 @@ test('the export is read into players, with dates, names and preferred positions
     id: '1', eventId: '190', event: '2026-27 Turkey Spiel', eventDate: '2026-11-21', name: 'Ann Player',
     email: 'ann@example.com', status: 'Paid', drawTime: 'Late Draw', notes: '', positions: ['vice'], group: '',
   });
-  const ticked = api.context.registrantsFromRows([HEAD, row('2', '205', 'Bo', 'Paid', { Positions: 'Lead, Vice,Skip' }),
-    row('3', '205', 'Cy', 'Paid', { Positions: '["Second","Skip"]' })]);
+  const ticked = api.context.registrantsFromRows([HEAD, row('2', '205', 'Bo', 'Paid', { 'Player Position': 'Lead, Vice,Skip' }),
+    row('3', '205', 'Cy', 'Paid', { 'Player Position': '["Second","Skip"]' })]);
   assert.deepEqual(ticked.map((reg) => [...reg.positions]), [['lead', 'vice', 'skip'], ['second', 'skip']]);
   assert.throws(() => api.context.registrantsFromRows([['ID', 'Event'], ['1', 'x']]), /no Event ID column/);
 });
@@ -83,7 +83,7 @@ test('an update ticks the form positions for a player who has none ticked yet', 
   const id = linked(api);
   withExport(api, [row('1', '190', 'Ann')]);
   admin(api, { action: 'importPlayers', id });
-  withExport(api, [row('1', '190', 'Ann', 'Paid', { Positions: 'Skip, Lead' })]);
+  withExport(api, [row('1', '190', 'Ann', 'Paid', { 'Player Position': 'Skip, Lead' })]);
   const again = admin(api, { action: 'importPlayers', id });
   assert.equal(again.updated, 1);
   assert.deepEqual([...again.players[0].positions], ['skip', 'lead']);
