@@ -83,7 +83,18 @@ function ccmFetch(session, url, options) {
 // ----- Events Booking registrations
 
 var CCM_EXPORT = CCM_BASE + '?option=com_eventbooking&task=registrant.export';
-var CCM_POSITIONS = { skip: 'skip', mate: 'vice', vice: 'vice', second: 'second', lead: 'lead' };
+var CCM_POSITIONS = { skip: 'skip', mate: 'vice', vice: 'vice', third: 'vice', second: 'second', lead: 'lead' };
+
+// The positions a registrant chose, from the Preferred Position list (one choice) or the Positions checkboxes
+// (any number, exported as text such as "Skip, Vice" or ["Skip","Vice"]).
+function ccmPositions(text) {
+  var out = [];
+  String(text).toLowerCase().split(/[^a-z]+/).forEach(function (word) {
+    var position = CCM_POSITIONS[word];
+    if (position && out.indexOf(position) < 0) out.push(position);
+  });
+  return out;
+}
 
 // Every registration in Events Booking's registrant export, one player each. Only reads the site.
 function ccmRegistrants() {
@@ -168,13 +179,12 @@ function registrantsFromRows(rows) {
     return size(row) === 1 || !hasPlayers[get(row, 'Event ID') + '|' + get(row, 'Group:')];
   }).map(function (row) {
     var date = get(row, 'Event Date').match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
-    var preferred = CCM_POSITIONS[get(row, 'Preferred Position').toLowerCase()];
     return {
       id: get(row, 'ID'), eventId: get(row, 'Event ID'), event: get(row, 'Event').replace(/\s+/g, ' '),
       eventDate: date ? date[3] + '-' + ('0' + date[1]).slice(-2) + '-' + ('0' + date[2]).slice(-2) : '',
       name: (get(row, 'First Name') + ' ' + get(row, 'Last Name')).replace(/\s+/g, ' ').trim(),
       email: get(row, 'Email'), status: get(row, 'Payment Status'), drawTime: get(row, 'Draw Time'),
-      notes: get(row, 'Notes to the Club'), positions: preferred ? [preferred] : [], group: get(row, 'Group:')
+      notes: get(row, 'Notes to the Club'), positions: ccmPositions(get(row, 'Preferred Position') + ',' + get(row, 'Positions')), group: get(row, 'Group:')
     };
   });
 }

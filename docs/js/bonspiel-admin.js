@@ -266,12 +266,13 @@ function renderPlayers() {
     </div>
     ${players.length ? `<div class="table-scroll"><table class="standings players">
       <thead><tr><th class="left">Name</th><th class="left">Email</th><th class="left">Status</th>
-        ${POSITIONS.map(([, label]) => `<th>${label}</th>`).join('')}<th class="left">Notes</th><th></th></tr></thead>
+        ${POSITIONS.map(([, label]) => `<th>${label}</th>`).join('')}<th class="left">Draw Time</th><th class="left">Notes</th><th></th></tr></thead>
       <tbody>${[...players].sort(playerOrder).map((player) => `<tr data-player="${esc(player.id)}">
-        <td class="left"><b>${esc(player.name)}</b>${player.group ? `<small>Registered with ${esc(player.group)}'s team</small>` : ''}${player.drawTime ? `<small>${esc(player.drawTime)}</small>` : ''}</td>
+        <td class="left"><b>${esc(player.name)}</b>${player.group ? `<small>Registered with ${esc(player.group)}'s team</small>` : ''}</td>
         <td class="left">${player.email ? `<a href="mailto:${esc(player.email)}">${esc(player.email)}</a>` : ''}</td>
         <td class="left">${player.ccmId ? `<span class="status status-${esc(player.status.toLowerCase().replace(/\W+/g, '-'))}">${esc(player.status)}</span>` : '<span class="status">By hand</span>'}</td>
         ${POSITIONS.map(([key, label]) => `<td><input type="checkbox" data-position="${key}" aria-label="${label}" ${player.positions.includes(key) ? 'checked' : ''}></td>`).join('')}
+        <td class="left">${esc(player.drawTime)}</td>
         <td class="left notes">${esc(player.notes)}</td>
         <td class="actions">${player.ccmId ? '' : `<button type="button" data-edit-player="${esc(player.id)}">Edit</button>
           <button type="button" class="danger" data-remove-player="${esc(player.id)}">Delete</button>`}</td>

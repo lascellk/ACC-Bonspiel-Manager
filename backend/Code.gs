@@ -903,7 +903,8 @@ function playerFields(reg) {
 }
 
 // Brings the players in line with the event's registrations: new ones are added, changed ones updated, and
-// cancelled or removed ones taken off. Positions already ticked are kept. Players added by hand are left alone.
+// cancelled or removed ones taken off. Positions already ticked are kept, and a player with none ticked gets the
+// ones from the registration form. Players added by hand are left alone.
 function importPlayers(body, registrants) {
   findBonspiel(body.id);
   var byCcm = {};
@@ -916,6 +917,9 @@ function importPlayers(body, registrants) {
     if (!reg) return;
     seen[reg.id] = true;
     var next = playerFields(reg);
+    // A player with nothing ticked yet takes the positions from the registration form.
+    var form = cleanPositions(reg.positions);
+    if (!String(row.positions) && form.length) next.positions = form.join(',');
     if (!Object.keys(next).some(function (key) { return String(row[key]) !== next[key]; })) return;
     Object.keys(next).forEach(function (key) { row[key] = next[key]; });
     writeRow('Players', row._row, row);
