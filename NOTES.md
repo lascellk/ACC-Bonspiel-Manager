@@ -2,7 +2,7 @@
 
 Ongoing issues and follow-ups, newest first. Kept in the repo so they're there on every computer. This repo is public: nothing sensitive here (logins, script User-Agent ids, ticket details beyond a number).
 
-## 2026-11-26: host bot protection may block the CCM login (fix in, confirming)
+## 2026-11-26: host bot protection may block the CCM login (resolved 2 Dec)
 
 The web host's Imunify360 bot protection on almontecurling.ca has been refusing some Google Apps Script requests to `/administrator/` with HTTP 403. It hit the Payment Tracker and the bar schedule on 26 Nov. The Bonspiel Manager logs in the same way (`ccmLogin` in `backend/Ccm.gs`, used to load players from Events Booking), so it can be blocked too. If that happens, `ccmLogin` says "Could not log in… Check CCM_USER and CCM_PASSWORD" even though the login is fine.
 
@@ -14,3 +14,5 @@ Hosting ticket #19684 asks the host to allow our Apps Script requests. The full 
 
 To follow up:
 - Confirm the next few days of runs work (no blocks), then mark this resolved.
+
+Resolved 2 Dec: every scheduled run from 29 Nov to 2 Dec worked with no bot check or 403 (Payment Tracker nightly imports, bar daily syncs). If "One moment, please..." or a 403 comes back, reopen this and send the host the times.
