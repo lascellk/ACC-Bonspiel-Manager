@@ -1,12 +1,14 @@
-// Public event page: schedule, live and final scores, standings, brackets and teams. No PIN.
+// Public event page: the live scoreboard, schedule, live and final scores, standings, brackets and teams. No PIN.
 // With ?tv=1 it fills a TV and moves through its tabs by itself.
-import { configured, get, getPin, post } from './api.js';
+import { hasTeams } from './core.js';
+import { configured, get, getPin, post, serverNow } from './api.js';
 import { currentBonspiel, drawResults, FORMATS } from './bonspiel.js';
 import { bracketHtml, linkedSchedule, scheduleHtml, standingsHtml, teamsHtml } from './bonspiel-view.js';
-import { esc, loadLogos, notConfiguredNotice, toast } from './view.js';
+import { endHeader, esc, lineColumns, loadLogos, notConfiguredNotice, paintClock, teamRow, toast } from './view.js';
 
 const $ = (selector) => document.querySelector(selector);
 const POLL_MS = 20000;
+const LIVE_POLL_MS = 5000;
 const TAB_MS = 12000;
 const SCROLL_STEP_MS = 40;
 const SCROLL_STEP_PX = 1.5;
@@ -15,13 +17,26 @@ let data = null;
 let liveId = '';
 let tab = 'Schedule';
 let shown = '';
+let live = null; // The draw live on the scoreboard, from any bonspiel.
+let liveShown = '';
+let picked = false; // True once the visitor chooses a tab; until then a live draw opens on the Live tab.
+let onTv = false;
+let adHocId = '';
 
 const usesBracket = () => data.draws.some((draw) => draw.games.some((game) => game.bracket));
 const usesStandings = () => ['pools', 'fixed'].includes(data.bonspiel.format);
 
+// The Live tab shows only while one of this page's draws is live. The TV already has the scoreboard behind this page.
+function liveHere() {
+  if (onTv || !live || !data) return false;
+  if (data.adHoc) return live.id === adHocId;
+  return [...data.draws, ...data.linkedDraws].some((draw) => draw.id === live.id);
+}
+
 function tabs() {
-  if (data.adHoc) return ['Results', 'Scores'];
-  return ['Schedule', ...(usesStandings() ? ['Standings'] : []), ...(usesBracket() ? ['Bracket'] : []), 'Teams'];
+  const first = liveHere() ? ['Live'] : [];
+  if (data.adHoc) return [...first, 'Results', 'Scores'];
+  return [...first, 'Schedule', ...(usesStandings() ? ['Standings'] : []), ...(usesBracket() ? ['Bracket'] : []), 'Teams'];
 }
 
 // The saved schedule if there is one, otherwise the hand-made draws linked to this bonspiel.
@@ -29,7 +44,22 @@ function scheduleDraws() {
   return data.draws.length ? data.draws : linkedSchedule(data.linkedDraws);
 }
 
+// The four sheets end by end, as on the scoring page, but read-only.
+function liveHtml() {
+  const columns = lineColumns(live);
+  document.documentElement.style.setProperty('--ends', columns);
+  const head = `<div class="panel-head"><p>${esc(live.name)}</p>${live.showTimer ? '<span id="live-clock" class="clock">--:--</span>' : ''}</div>`;
+  return head + `<div class="sheets live-sheets">${live.games.map((game) => {
+    const status = game.final ? 'Final' : `End ${game.ends.length + 1}`;
+    return `<div class="sheet ${hasTeams(game) ? '' : 'sheet-empty'}">
+      <span class="sheet-title"><b>Sheet ${game.sheet}</b><span>${hasTeams(game) ? status : 'No game'}</span></span>
+      ${hasTeams(game) ? endHeader(columns, game) + teamRow(game, 0, columns) + teamRow(game, 1, columns) : ''}
+    </div>`;
+  }).join('')}</div>`;
+}
+
 function body() {
+  if (tab === 'Live') return liveHtml();
   if (tab === 'Results') return standingsHtml(data);
   if (tab === 'Scores') return scheduleHtml(data.linkedDraws, liveId);
   if (tab === 'Standings') return standingsHtml(data);
@@ -40,10 +70,39 @@ function body() {
 
 function render() {
   const available = tabs();
+  if (!picked && available[0] === 'Live') tab = 'Live';
   if (!available.includes(tab)) [tab] = available;
   $('#tabs').hidden = false;
   $('#tabs').innerHTML = available.map((name) => `<button type="button" data-tab="${name}" class="${name === tab ? 'on' : ''}">${name}</button>`).join('');
   $('#content').innerHTML = `<section class="panel"><h2>${esc(tab)}</h2>${body()}</section>`;
+  paintLiveClock();
+}
+
+function paintLiveClock() {
+  const clock = document.getElementById('live-clock');
+  if (clock && live) paintClock(clock, live, serverNow());
+}
+
+// The live draw changes every end, so it is read more often than the rest of the bonspiel.
+function setLive(draw) {
+  const next = JSON.stringify(draw || null);
+  if (next === liveShown) return;
+  const had = data ? tabs().includes('Live') : false;
+  liveShown = next;
+  live = draw || null;
+  liveId = live?.id || '';
+  if (data && (tab === 'Live' || had !== tabs().includes('Live'))) render();
+}
+
+async function pollLive() {
+  if (document.visibilityState === 'hidden' || !data) return;
+  try {
+    const result = await get();
+    $('#offline').hidden = true;
+    setLive(result.draw);
+  } catch {
+    $('#offline').hidden = false;
+  }
 }
 
 // Slowly shows anything too long for the screen. True if there was anything to scroll.
@@ -88,7 +147,9 @@ async function refresh(id) {
     if (next === shown) return;
     shown = next;
     data = result;
-    liveId = result.draw?.id || '';
+    live = result.draw || null;
+    liveShown = JSON.stringify(live);
+    liveId = live?.id || '';
     $('#event-title').textContent = data.bonspiel.name;
     document.title = data.bonspiel.name;
     render();
@@ -114,6 +175,8 @@ async function refreshDraw(id) {
       return;
     }
     data = { ...drawResults(found), adHoc: true };
+    live = result.draw || null;
+    liveShown = JSON.stringify(live);
     liveId = result.liveId;
     $('#event-title').textContent = `${found.name} results`;
     document.title = `${found.name} results`;
@@ -141,6 +204,7 @@ $('#reset-results').addEventListener('click', async () => {
 $('#tabs').addEventListener('click', (event) => {
   if (!event.target.dataset.tab) return;
   tab = event.target.dataset.tab;
+  picked = true;
   render();
 });
 
@@ -150,7 +214,11 @@ async function start() {
   const params = new URLSearchParams(location.search);
   const id = params.get('id');
   const drawId = params.get('draw');
+  onTv = params.has('tv');
+  setInterval(paintLiveClock, 250);
+  if (!onTv) setInterval(pollLive, LIVE_POLL_MS);
   if (drawId) {
+    adHocId = drawId;
     document.body.classList.toggle('event-tv', params.has('tv'));
     $('#reset-results').hidden = params.has('tv') || !getPin();
     await refreshDraw(drawId);
@@ -165,7 +233,6 @@ async function start() {
     if (!current) return renderList(bonspiels);
     return location.replace(`event.html?id=${current.id}`);
   }
-  const onTv = params.has('tv');
   document.body.classList.toggle('event-tv', onTv);
   $('#all-link').hidden = onTv;
   await refresh(id);
