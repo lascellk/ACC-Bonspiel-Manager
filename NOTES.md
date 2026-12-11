@@ -2,6 +2,14 @@
 
 Ongoing issues and follow-ups, newest first. Kept in the repo so they're there on every computer. This repo is public: nothing sensitive here (logins, script User-Agent ids, ticket details beyond a number).
 
+## 2026-12-11: Start draw took about 2 minutes to reach the backend
+
+Draw 1 (draw id `65889d43`), started at the rink at about 6:00 p.m.: the user saw the rink clock take about 2 minutes to show the countdown after Start draw. The backend set `startedAt` (the time `timerAction` ran) to 18:02:31.5, and the Draw Clock's `updatedAt` was 1.9 s later; the TV polls every 5 s and was healthy (no network faults, kiosk up since 4 Dec). So the delay came before `timerAction` ran, between the website's request and Google running it, and the scoreboard timer started late too. This looks like the same Apps Script hang as the 2026-11-01 item under Unfinished in CLAUDE.md.
+
+To follow up:
+- In the Apps Script editor's Executions page, check how long that `doPost` took around 6:00–6:03 p.m., and whether other calls that evening were slow.
+- If saves keep hanging, try the next step listed in CLAUDE.md (copy the backend into a new Apps Script project). Starting a draw is a save, so the website doesn't retry it.
+
 ## 2026-11-26: host bot protection may block the CCM login (resolved 2 Dec)
 
 The web host's Imunify360 bot protection on almontecurling.ca has been refusing some Google Apps Script requests to `/administrator/` with HTTP 403. It hit the Payment Tracker and the bar schedule on 26 Nov. The Bonspiel Manager logs in the same way (`ccmLogin` in `backend/Ccm.gs`, used to load players from Events Booking), so it can be blocked too. If that happens, `ccmLogin` says "Could not log in… Check CCM_USER and CCM_PASSWORD" even though the login is fine.
