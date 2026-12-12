@@ -621,7 +621,7 @@ function seedingPanel() {
 
 const RESET_WARNING = 'Delete every score in this bonspiel, including its linked hand-made draws, and all typed standings? '
   + 'Timers restart, and games filled from results or seeds wait for their teams again. This can\'t be undone.';
-const STANDING_LABELS = { played: 'G', won: 'W', tied: 'T', lost: 'L', endsWon: 'EW', scored: 'Sc', points: 'Pts', diff: 'Diff' };
+const STANDING_LABELS = { played: 'GP', won: 'W', tied: 'T', lost: 'L', endsWon: 'EW', scored: 'Sc', points: 'Pts', diff: 'Diff' };
 
 // Each box shows the number worked out from the games. A number typed in replaces it, and an empty box goes back to it.
 function standingsForm() {

@@ -65,7 +65,7 @@ export function standingsHtml(data) {
   const tables = groups.map(({ pool, rows }) => `<div class="table-wrap">
     ${pool ? `<h3>Pool ${esc(pool)}</h3>` : ''}
     <table class="standings">
-      <thead><tr><th>#</th><th class="left">Team</th><th>G</th><th>W</th><th>T</th><th>L</th>${trackEnds ? '<th>EW</th>' : ''}${scorePoints ? '<th>Sc</th>' : ''}<th>Pts</th><th>Diff</th></tr></thead>
+      <thead><tr><th>#</th><th class="left">Team</th><th>GP</th><th>W</th><th>T</th><th>L</th>${trackEnds ? '<th>EW</th>' : ''}${scorePoints ? '<th>Sc</th>' : ''}<th>Pts</th><th>Diff</th></tr></thead>
       <tbody>${rows.map((row) => {
         flagged = flagged || (row.unresolved && row.played > 0);
         return `<tr>
