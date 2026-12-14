@@ -22,6 +22,7 @@ class FakeSheet {
 }
 
 export function loadBackend(properties = { ADMIN_PIN: '1234', SCORE_PIN: '0000' }) {
+  const logs = [];
   const tabs = {};
   const props = { ...properties };
   const cache = new Map();
@@ -30,7 +31,8 @@ export function loadBackend(properties = { ADMIN_PIN: '1234', SCORE_PIN: '0000' 
     insertSheet: (name) => (tabs[name] = new FakeSheet()),
   };
   const context = vm.createContext({
-    console,
+    // Records console lines so tests can check the save log (see logSave in Code.gs).
+    console: { log: (line) => logs.push(line), warn: (line) => logs.push(`WARN ${line}`), error: (line) => logs.push(`ERROR ${line}`) },
     SpreadsheetApp: { getActive: () => book },
     PropertiesService: {
       getScriptProperties: () => ({
@@ -74,6 +76,7 @@ export function loadBackend(properties = { ADMIN_PIN: '1234', SCORE_PIN: '0000' 
   const api = {
     tabs,
     fetches,
+    logs,
     emails,
     fetchReply: () => '{"ok":true}',
     context,

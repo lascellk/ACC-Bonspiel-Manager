@@ -12,7 +12,9 @@ Executions page, checked 2026-12-14 (all calls from 11 Dec 4:42 p.m. to 14 Dec, 
 - All 297 `doPost`s in that span took 6.5 s or less.
 - A few `doGet`s hung until Google stopped them at about 6 minutes (369 s, Failed or Cancelled): 11 Dec at 17:02, 18:38, 19:36, 19:37 and 20:20, one took 168 s at 21:31, and 12 Dec at 15:42 and 16:25. The website gives up on a read after 10 s and tries again, so nobody would have seen these. They're the same kind of hang as the 2026-11-01 item in CLAUDE.md, but rare now.
 
-Still open: the cause of the 2 minutes. One option, not built: send the tablet's own time with each save and record both times on the draw, which would show whether the delay was before or after the request reached Google. Copying the backend into a new Apps Script project (the next step in CLAUDE.md) only helps if saves hang regularly, and this is one case in a busy weekend.
+Still open: the cause of the 2 minutes. Draws are run from people's own phones (not a club tablet), on the rink Wi-Fi or mobile data.
+
+Added 2026-12-14 (backend @43): every save now sends `sentAt`, the phone's send time on the server's clock, and `logSave` writes one line per save to the Executions logs: the action, how long before the script started it was sent, how long it ran, and any refusal reason (failed saves used to leave no trace). Lines with a gap over 10 s, or a refusal, are warnings. Next time a start is slow, open that `doPost` in Executions: a big "sent … before the script started" means the delay was the phone's network or Google's front end; a small one means the phone sent it late. Logs last as long as the Executions page keeps them (7 days). Copying the backend into a new Apps Script project (the next step in CLAUDE.md) only helps if saves hang regularly, and this is one case in a busy weekend.
 
 ## 2026-11-26: host bot protection may block the CCM login (resolved 2 Dec)
 

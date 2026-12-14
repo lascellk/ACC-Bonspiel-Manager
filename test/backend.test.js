@@ -250,3 +250,15 @@ test('CCM text is decoded twice, so a name CCM stored HTML-escaped comes out pla
   assert.equal(context.xmlText('Smith &amp;amp; Sons &lt;A&gt; &#x27;x&#x27;'), "Smith & Sons <A> 'x'");
   assert.equal(context.xmlText('Plain name'), 'Plain name');
 });
+test('each save logs how long it took to reach the script, and refused saves are logged with the reason', () => {
+  const { api, id } = withDraw();
+  api.logs.length = 0;
+  scorer(api, { action: 'timer', id, op: 'start', sentAt: Date.now() - 120000 });
+  scorer(api, { action: 'timer', id, op: 'pause', sentAt: Date.now() });
+  api.post({ pin: '9', action: 'timer', id, op: 'start' });
+  assert.equal(api.logs.length, 3);
+  assert.match(api.logs[0], /^WARN timer start, sent 1\d\d\.\d s before the script started, ran \d+\.\d s$/);
+  assert.match(api.logs[1], /^timer pause, sent \d+\.\d s before/);
+  assert.match(api.logs[2], /^WARN timer start, ran \d+\.\d s, refused: /);
+  assert.ok(api.logs.every((line) => !line.includes('0000')));
+});

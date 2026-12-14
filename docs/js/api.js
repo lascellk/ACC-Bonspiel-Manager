@@ -56,7 +56,8 @@ export async function post(action, data = {}) {
   const result = await (action === 'login' ? read : send)('', {
     method: 'POST',
     headers: { 'content-type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, pin: getPin(), ...data }),
+    // sentAt lets the backend log how long the save took to reach Google (logSave in Code.gs).
+    body: JSON.stringify({ action, pin: getPin(), sentAt: Math.round(serverNow()), ...data }),
   });
   writes += 1;
   listener(result.draw, result);

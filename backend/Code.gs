@@ -94,8 +94,10 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  var began = Date.now();
+  var body = {};
   return respond(function () {
-    var body = JSON.parse(e.postData.contents);
+    body = JSON.parse(e.postData.contents);
     var action = ACTIONS[body.action];
     if (!action) throw new Error('Unknown action');
     var role = checkPin(body.pin, action.role, body.action);
@@ -115,10 +117,23 @@ function doPost(e) {
     } finally {
       lock.releaseLock();
     }
-  });
+  }, function (out) { logSave(body, began, out); });
 }
 
-function respond(work) {
+// One line per save in the Executions page logs. Saves come from people's phones. sentAt is when the phone
+// sent it, on the server's clock as the phone last learned it, so a big gap means the request was slow to
+// reach Google (phone network or Google's front end), not slow to run. Failed saves are logged too, since
+// the error otherwise only goes back to the phone.
+function logSave(body, began, out) {
+  var line = (body.action || 'unknown') + (body.op ? ' ' + body.op : '');
+  var lag = Number(body.sentAt) ? (began - Number(body.sentAt)) / 1000 : null;
+  if (lag !== null) line += ', sent ' + lag.toFixed(1) + ' s before the script started';
+  line += ', ran ' + ((Date.now() - began) / 1000).toFixed(1) + ' s';
+  if (!out.ok) line += ', refused: ' + out.error;
+  if (!out.ok || lag > 10) console.warn(line); else console.log(line);
+}
+
+function respond(work, done) {
   var out;
   try {
     out = work();
@@ -131,6 +146,7 @@ function respond(work) {
     out = { ok: false, error: err.message };
   }
   out.now = Date.now();
+  if (done) done(out);
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
