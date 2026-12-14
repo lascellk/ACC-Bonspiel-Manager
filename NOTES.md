@@ -6,9 +6,13 @@ Ongoing issues and follow-ups, newest first. Kept in the repo so they're there o
 
 Draw 1 (draw id `65889d43`), started at the rink at about 6:00 p.m.: the user saw the rink clock take about 2 minutes to show the countdown after Start draw. The backend set `startedAt` (the time `timerAction` ran) to 18:02:31.5, and the Draw Clock's `updatedAt` was 1.9 s later; the TV polls every 5 s and was healthy (no network faults, kiosk up since 4 Dec). So the delay came before `timerAction` ran, between the website's request and Google running it, and the scoreboard timer started late too. This looks like the same Apps Script hang as the 2026-11-01 item under Unfinished in CLAUDE.md.
 
-To follow up:
-- In the Apps Script editor's Executions page, check how long that `doPost` took around 6:00–6:03 p.m., and whether other calls that evening were slow.
-- If saves keep hanging, try the next step listed in CLAUDE.md (copy the backend into a new Apps Script project). Starting a draw is a save, so the website doesn't retry it.
+Executions page, checked 2026-12-14 (all calls from 11 Dec 4:42 p.m. to 14 Dec, about 17,000):
+- The Start draw `doPost` began at 18:02:30 and took 4.9 s. The only other `doPost` near it was at 18:00:09 (0.7 s); it can't have been a successful start, because the draw's `startedAt` would then be 18:00. It may have been a start that failed and was pressed again, or another save. Errors are returned to the website, not logged, so the page can't tell which.
+- The backend wasn't stuck: the polling `doGet`s ran every few seconds right through 6:00–6:03 (never more than 6 s apart, about 0.7 s each). So the 2 minutes went by before Google started the script, either on the way from the tablet (rink Wi-Fi) or in Google's front end. The Executions page only shows when a script starts, so it can't separate those.
+- All 297 `doPost`s in that span took 6.5 s or less.
+- A few `doGet`s hung until Google stopped them at about 6 minutes (369 s, Failed or Cancelled): 11 Dec at 17:02, 18:38, 19:36, 19:37 and 20:20, one took 168 s at 21:31, and 12 Dec at 15:42 and 16:25. The website gives up on a read after 10 s and tries again, so nobody would have seen these. They're the same kind of hang as the 2026-11-01 item in CLAUDE.md, but rare now.
+
+Still open: the cause of the 2 minutes. One option, not built: send the tablet's own time with each save and record both times on the draw, which would show whether the delay was before or after the request reached Google. Copying the backend into a new Apps Script project (the next step in CLAUDE.md) only helps if saves hang regularly, and this is one case in a busy weekend.
 
 ## 2026-11-26: host bot protection may block the CCM login (resolved 2 Dec)
 
