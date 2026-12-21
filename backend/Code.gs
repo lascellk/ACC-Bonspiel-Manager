@@ -787,6 +787,13 @@ function wholeNumber(value, fallback, low, high) {
   return Math.min(Math.max(isNaN(number) ? fallback : number, low), high);
 }
 
+// A number rounded to hundredths, for points that can be fractions (0.5 a point scored).
+function decimalNumber(value, fallback, low, high) {
+  var number = Number(value);
+  if (value === '' || value === null || value === undefined || isNaN(number)) number = fallback;
+  return Math.min(Math.max(Math.round(number * 100) / 100, low), high);
+}
+
 function cleanSettings(settings) {
   var s = settings || {};
   return {
@@ -799,6 +806,7 @@ function cleanSettings(settings) {
     trackEnds: s.trackEnds === true,
     pointsPerEnd: wholeNumber(s.pointsPerEnd, 1, 0, 10),
     scorePoints: s.scorePoints === true,
+    pointsPerScore: decimalNumber(s.pointsPerScore, 1, 0, 10),
     maxEndPoints: wholeNumber(s.maxEndPoints, 0, 0, 8),
     ends: wholeNumber(s.ends, 8, 1, 12),
     minutes: wholeNumber(s.minutes, 95, 1, 600),
@@ -806,7 +814,7 @@ function cleanSettings(settings) {
   };
 }
 
-var SCORING_FIELDS = ['pointsWin', 'pointsTie', 'pointsLoss', 'trackEnds', 'pointsPerEnd', 'scorePoints', 'maxEndPoints'];
+var SCORING_FIELDS = ['pointsWin', 'pointsTie', 'pointsLoss', 'trackEnds', 'pointsPerEnd', 'scorePoints', 'pointsPerScore', 'maxEndPoints'];
 function cleanScoring(scoring) {
   var s = cleanSettings(scoring);
   var out = {};

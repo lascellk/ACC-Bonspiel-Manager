@@ -295,13 +295,13 @@ test('a draw taken off live stays off until it is made live again', () => {
 });
 test('end and score options are saved and forced into range', () => {
   const { api, id } = withBonspiel();
-  const options = { trackEnds: true, pointsPerEnd: 3, scorePoints: true, maxEndPoints: 99 };
+  const options = { trackEnds: true, pointsPerEnd: 3, scorePoints: true, pointsPerScore: 0.5, maxEndPoints: 99 };
   admin(api, { action: 'saveBonspiel', bonspiel: { id, name: 'x', format: 'pools', settings: options } });
   const { settings: saved } = api.get({ action: 'bonspiel', id }).bonspiel;
-  assert.deepEqual([saved.trackEnds, saved.pointsPerEnd, saved.scorePoints, saved.maxEndPoints], [true, 3, true, 8]);
+  assert.deepEqual([saved.trackEnds, saved.pointsPerEnd, saved.scorePoints, saved.pointsPerScore, saved.maxEndPoints], [true, 3, true, 0.5, 8]);
   const fresh = withBonspiel();
   const { settings: blank } = fresh.api.get({ action: 'bonspiel', id: fresh.id }).bonspiel;
-  assert.deepEqual([blank.trackEnds, blank.pointsPerEnd, blank.scorePoints, blank.maxEndPoints], [false, 1, false, 0]);
+  assert.deepEqual([blank.trackEnds, blank.pointsPerEnd, blank.scorePoints, blank.pointsPerScore, blank.maxEndPoints], [false, 1, false, 1, 0]);
 });
 test('typed-in standings are saved per team, kept through a team edit, and cleared when left empty', () => {
   const { api, id, teams } = withBonspiel();

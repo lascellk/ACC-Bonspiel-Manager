@@ -55,11 +55,11 @@ export function linkedSchedule(linkedDraws) {
 export function standingsHtml(data) {
   const { bonspiel, teams } = data;
   if (bonspiel.format === 'single' || bonspiel.format === 'double') return '<p class="empty">This format has a bracket, not standings.</p>';
-  const { trackEnds, scorePoints, maxEndPoints } = bonspiel.settings;
+  const { trackEnds, scorePoints, maxEndPoints, pointsPerScore = 1 } = bonspiel.settings;
   const groups = poolStandings(teams, standingGames(data), bonspiel.settings);
   const keys = [
     trackEnds && 'EW is ends won.',
-    scorePoints && `Sc is points scored${maxEndPoints ? `, counting at most ${maxEndPoints} an end` : ''}.`,
+    scorePoints && `Sc is points scored${maxEndPoints ? `, counting at most ${maxEndPoints} an end` : ''}${pointsPerScore !== 1 ? `; each is worth ${pointsPerScore} ${pointsPerScore === 1 ? 'point' : 'points'} in Pts` : ''}.`,
   ].filter(Boolean);
   let flagged = false;
   const tables = groups.map(({ pool, rows }) => `<div class="table-wrap">

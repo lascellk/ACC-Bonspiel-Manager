@@ -11,7 +11,7 @@ export const FORMATS = {
 };
 export const DEFAULT_SETTINGS = {
   gamesPerTeam: 3, poolCount: 2, playoffSize: 4, pointsWin: 2, pointsTie: 1, pointsLoss: 0, ends: 8, minutes: 95,
-  trackEnds: false, pointsPerEnd: 1, scorePoints: false, maxEndPoints: 0, standingsView: 'pools',
+  trackEnds: false, pointsPerEnd: 1, scorePoints: false, pointsPerScore: 1, maxEndPoints: 0, standingsView: 'pools',
 };
 
 const POOL_NAMES = ['A', 'B', 'C', 'D'];
@@ -344,7 +344,8 @@ export function standings(teams, games, settings, opponents = teams) {
       item.scored += scored;
       item.points += pointsFor(settings, mine, theirs);
       if (settings.trackEnds) item.points += ends * settings.pointsPerEnd;
-      if (settings.scorePoints) item.points += scored;
+      if (settings.scorePoints) item.points += scored * (settings.pointsPerScore ?? 1);
+      item.points = Math.round(item.points * 100) / 100; // 0.5 a point scored adds halves; keep sums exact
       if (mine > theirs) item.won += 1; else if (mine < theirs) item.lost += 1; else item.tied += 1;
     });
   });

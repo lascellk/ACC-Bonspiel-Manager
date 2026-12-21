@@ -122,21 +122,21 @@ function gameFields(game) {
 function scoringFields(draw) {
   if (draw.bonspielId) return '';
   const s = { ...DEFAULT_SETTINGS, ...(draw.scoring || {}) };
-  const num = (name, label, max) => `<label>${label} <input type="number" name="${name}" min="0" max="${max}" value="${s[name]}" required></label>`;
+  const num = (name, label, max, step = 1) => `<label>${label} <input type="number" name="${name}" min="0" max="${max}" step="${step}" value="${s[name]}" required></label>`;
   const box = (name, label) => `<label class="check"><input type="checkbox" name="${name}" ${s[name] ? 'checked' : ''}> ${label}</label>`;
   return `<fieldset id="draw-scoring" class="draw-scoring grow" ${draw.teamsFrom ? 'hidden' : ''}>
     <legend>Points for the results table</legend>
     <div class="draw-fields">
       ${num('pointsWin', 'Win', 10)}${num('pointsTie', 'Tie', 10)}${num('pointsLoss', 'Loss', 10)}
       ${box('trackEnds', 'Track ends won')}${num('pointsPerEnd', 'Points for each end won', 10)}
-      ${box('scorePoints', 'Add points for total score')}${num('maxEndPoints', 'Most points an end (0 for no limit)', 8)}
+      ${box('scorePoints', 'Add points for total score')}${num('pointsPerScore', 'Points for each point scored', 10, 0.1)}${num('maxEndPoints', 'Most points an end (0 for no limit)', 8)}
     </div>
   </fieldset>`;
 }
 
 function readScoring(data) {
   if (!data.has('pointsWin')) return undefined;
-  return Object.fromEntries(['pointsWin', 'pointsTie', 'pointsLoss', 'trackEnds', 'pointsPerEnd', 'scorePoints', 'maxEndPoints']
+  return Object.fromEntries(['pointsWin', 'pointsTie', 'pointsLoss', 'trackEnds', 'pointsPerEnd', 'scorePoints', 'pointsPerScore', 'maxEndPoints']
     .map((field) => [field, ['trackEnds', 'scorePoints'].includes(field) ? data.has(field) : Number(data.get(field))]));
 }
 

@@ -97,8 +97,8 @@ function render() {
 
 // ----- 1. Details
 
-function number(name, label, value, min, max, shownFor = '', needs = '') {
-  return `<label data-for="${shownFor}" data-needs="${needs}">${label} <input type="number" name="${name}" min="${min}" max="${max}" value="${value}" required></label>`;
+function number(name, label, value, min, max, shownFor = '', needs = '', step = '1') {
+  return `<label data-for="${shownFor}" data-needs="${needs}">${label} <input type="number" name="${name}" min="${min}" max="${max}" step="${step}" value="${value}" required></label>`;
 }
 
 function checkbox(name, label, checked, shownFor) {
@@ -130,6 +130,7 @@ function renderDetails() {
     ${checkbox('trackEnds', 'Track ends won', s.trackEnds, 'pools fixed')}
     ${number('pointsPerEnd', 'Points for each end won', s.pointsPerEnd, 0, 10, 'pools fixed', 'trackEnds')}
     ${checkbox('scorePoints', 'Add points for total score', s.scorePoints, 'pools fixed')}
+    ${number('pointsPerScore', 'Points for each point scored (e.g. 0.5)', s.pointsPerScore, 0, 10, 'pools fixed', 'scorePoints', '0.1')}
     ${number('maxEndPoints', 'Most points an end (0 for no limit)', s.maxEndPoints, 0, 8, 'pools fixed', 'scorePoints')}
     <fieldset class="choices grow" data-for="pools fixed"><legend>Standings show</legend>
       ${['pools', 'overall'].map((value) => `<label><input type="radio" name="standingsView" value="${value}" ${s.standingsView === value ? 'checked' : ''}> ${value === 'pools' ? 'A table for each pool' : 'All teams in one table'}</label>`).join('')}

@@ -291,6 +291,12 @@ test('total score earns points, with an end limit that leaves the real score alo
   assert.deepEqual([capped.t1.points, capped.t2.points], [2 + 2, 0 + 4]);
   assert.deepEqual([capped.t1.diff, capped.t2.diff], [1, -1]);
 });
+test('each point scored can be worth a fraction of a point', () => {
+  const half = rowsById(standings(makeTeams(2), [endsGame], { ...settings, scorePoints: true, pointsPerScore: 0.5 }));
+  assert.deepEqual([half.t1.points, half.t2.points], [2 + 2.5, 0 + 2]);
+  const tenth = rowsById(standings(makeTeams(2), [endsGame, endsGame, endsGame], { ...settings, scorePoints: true, pointsPerScore: 0.1 }));
+  assert.equal(tenth.t1.points, 3 * 2 + 1.5); // no floating-point dust (7.499999…)
+});
 test('both options add up and can change the order', () => {
   const rows = standings(makeTeams(2), [endsGame], { ...settings, trackEnds: true, pointsPerEnd: 1, scorePoints: true, maxEndPoints: 2 });
   assert.equal(rows[0].team.id, 't2');
