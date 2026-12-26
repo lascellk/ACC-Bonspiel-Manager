@@ -534,7 +534,9 @@ function previewSlot(draw, drawIndex, sheet) {
 function renderSchedule() {
   const saved = data.draws.length > 0;
   const started = flatGames(data.draws).some((game) => game.final || game.ends.length);
-  const first = timing.first || (data.bonspiel.startDate ? `${data.bonspiel.startDate}T09:00` : '');
+  // Once a schedule is saved, the box shows when its first draw starts rather than 9 a.m. on the start date.
+  const savedFirst = data.draws.map((draw) => draw.startsAt).filter(Boolean).sort()[0];
+  const first = timing.first || savedFirst || (data.bonspiel.startDate ? `${data.bonspiel.startDate}T09:00` : '');
   const problems = preview ? scheduleProblems(preview, teamName) : [];
   const controls = `<form id="timing" class="panel form-grid">
     <h2>Schedule</h2>
