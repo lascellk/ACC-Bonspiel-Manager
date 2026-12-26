@@ -28,6 +28,8 @@ If a tied game needs an extra end, keep scoring: the line score grows by itself.
 
 **Finish draw** at the bottom of the scoring page makes every game final, resets the timer and clears the rink clock. If a sheet has no ends scored, it asks whether to finish that game too, as a 0-0 tie; **Cancel** leaves it open. A tied playoff game can't finish and stays open. The page lists any sheet it left open.
 
+**Move teams**, next to **Finish draw**, moves one team from each sheet up one sheet partway through a draw (for example after 4 ends at a social); the last sheet's team goes to the first sheet. Choose which teams move: red or blue stones, or the top or bottom team when the sheets have no colours. Then choose the score. **Moves with them** means each team keeps its own total and the higher total on each sheet at the end wins. **Stays on the sheet** means the arriving team takes over the score, and the two teams on the sheet at the end get the result. Every sheet must have played the same number of ends. Ends before the move can't be changed afterwards, and the ones the arriving team didn't play on that sheet show faded. **Undo move** puts the teams back until another end is scored, and resetting results puts them back too. The move is stored in the Games tab's `moved` column.
+
 ## Running a bonspiel
 
 The five steps on `bonspiel.html`:

@@ -1,5 +1,5 @@
 // HTML pieces shared by the score entry, admin and TV pages.
-import { currentHammer, endColumns, formatClock, GAME_TYPES, gameTypeOf, stoneOf, teamLogo, teamName, timeLeft, timerPhase, totals, WARNING_MS } from './core.js';
+import { beforeMove, currentHammer, endColumns, formatClock, GAME_TYPES, gameTypeOf, stoneOf, teamEnds, teamLogo, teamName, timeLeft, timerPhase, totals, WARNING_MS } from './core.js';
 import { get, getPin, post, setPin } from './api.js';
 
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -56,14 +56,17 @@ export function logoHtml(ref, name, size) {
   return `<span class="logo logo-text" aria-hidden="true">${esc(letters)}</span>`;
 }
 
-// A line score shows each end's points in the row of the team that scored.
+// A line score shows each end's points in the row of the team that scored. After teams move sheets, the ends
+// before the move in the row that changed are shown faded: another team played them, or this team on another sheet.
 function endCell(game, team, column, current) {
   const end = game.ends[column];
   const isCurrent = column === current ? ' current' : '';
-  const scored = end && end.team === team;
-  const blank = end && end.team === null;
-  const text = scored ? end.pts : blank ? '–' : '';
-  return `<span class="end${isCurrent}${scored ? ' scored' : ''}">${text}</span>`;
+  const pts = end ? teamEnds(game, team)[column] : 0;
+  const blank = end && end.team === null && !(game.moved?.lines && column < game.moved.at);
+  const text = pts ? pts : blank ? '–' : '';
+  const moved = beforeMove(game, team, column) ? ' carried' : '';
+  const divider = game.moved && column === game.moved.at ? ' after-move' : '';
+  return `<span class="end${isCurrent}${pts ? ' scored' : ''}${moved}${divider}">${text}</span>`;
 }
 
 export function teamRow(game, team, columns) {

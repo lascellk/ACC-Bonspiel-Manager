@@ -6,7 +6,7 @@
 var TABS = {
   Draws: ['id', 'name', 'date', 'ends', 'minutes', 'startedAt', 'leftMs', 'showTimer', 'bonspielId', 'startsAt', 'teamsFrom', 'scoring'],
   Games: ['drawId', 'sheet', 'team1', 'logo1', 'team2', 'logo2', 'stone1', 'hammer', 'ends', 'final',
-    'gameId', 'team1Id', 'team2Id', 'phase', 'bracket', 'source1', 'source2'],
+    'gameId', 'team1Id', 'team2Id', 'phase', 'bracket', 'source1', 'source2', 'moved'],
   Logos: ['id', 'name', 'data', 'archived'],
   Bonspiels: ['id', 'name', 'startDate', 'format', 'settings', 'status', 'archived', 'ccmEvent'],
   Teams: ['id', 'bonspielId', 'name', 'skip', 'third', 'second', 'lead', 'club', 'logo', 'seed', 'pool', 'standing'],
@@ -43,6 +43,8 @@ var ACTIONS = {
   setEnd: { role: 'score', fn: setEnd },
   swapHammer: { role: 'score', fn: swapHammer },
   setFinal: { role: 'score', fn: setFinal },
+  moveTeams: { role: 'score', fn: moveTeams },
+  undoMove: { role: 'score', fn: undoMove },
   finishDraw: { role: 'score', fn: finishDraw },
   saveDraw: { role: 'admin', fn: saveDraw },
   deleteDraw: { role: 'admin', fn: deleteDraw },
@@ -260,7 +262,8 @@ function toGame(row) {
     team2: String(row.team2), logo2: String(row.logo2), stone: String(row.stone1),
     hammer: row.hammer === '' ? null : Number(row.hammer), ends: JSON.parse(row.ends || '[]'), final: String(row.final) === 'true',
     gameId: String(row.gameId), team1Id: String(row.team1Id), team2Id: String(row.team2Id),
-    phase: String(row.phase), bracket: String(row.bracket), source1: String(row.source1), source2: String(row.source2)
+    phase: String(row.phase), bracket: String(row.bracket), source1: String(row.source1), source2: String(row.source2),
+    moved: movedOf(row)
   };
 }
 
@@ -592,6 +595,8 @@ function setEnd(body) {
   var ends = JSON.parse(row.ends || '[]');
   var index = Number(body.index);
   if (!(index >= 0) || index > ends.length || index >= 20) throw new Error('That end is out of order. Refresh and try again.');
+  var moved = movedOf(row);
+  if (moved && index < moved.at) throw new Error('Ends played before the teams moved can\'t be changed. Undo the move first.');
   if (body.end === null) {
     if (index !== ends.length - 1) throw new Error('Only the last end can be cleared');
     ends.pop();
@@ -644,6 +649,93 @@ function finishDraw(body) {
   });
   timerAction({ id: draw.id, op: 'reset' });
   return { skipped: skipped };
+}
+
+// ----- Moving teams up a sheet partway through a draw
+
+// row.moved, set when teams moved: {at: ends played before the move, slot: 0|1 (the team that changed), carry:
+// 'team' (each team keeps its own score) or 'sheet' (the arriving team takes over the score), from: the team that
+// was in the slot, lines: with carry 'team', each team's points per end before the move}.
+function movedOf(row) {
+  return row.moved ? JSON.parse(row.moved) : null;
+}
+
+// body.who: 'red' or 'blue' moves the teams with those stones; 'top' or 'bottom' the first or second team listed.
+// Each of those teams goes up one sheet (the last sheet's goes to the first), keeping its stone colour.
+function moveTeams(body) {
+  var draw = findDraw(body.drawId);
+  var carry = body.carry === 'sheet' ? 'sheet' : body.carry === 'team' ? 'team' : '';
+  if (!carry) throw new Error('Choose whether the score moves with the teams');
+  if (['red', 'blue', 'top', 'bottom'].indexOf(body.who) < 0) throw new Error('Choose which teams move');
+  var games = readTab('Games').filter(function (game) {
+    return String(game.drawId) === String(draw.id) && game.team1 && game.team2;
+  }).sort(function (a, b) { return Number(a.sheet) - Number(b.sheet); });
+  if (games.length < 2) throw new Error('Teams can only move with games on two or more sheets');
+  var played = JSON.parse(games[0].ends || '[]').length;
+  games.forEach(function (game) {
+    var label = 'Sheet ' + game.sheet;
+    if (movedOf(game)) throw new Error('The teams have already moved');
+    if (String(game.final) === 'true') throw new Error(label + ' is already final');
+    if (isElimination(game)) throw new Error('Teams can\'t move during playoff games');
+    if (JSON.parse(game.ends || '[]').length !== played) throw new Error('Every sheet must have played the same number of ends first');
+  });
+  if (!played) throw new Error('Score at least one end before moving the teams');
+  var slots = games.map(function (game) {
+    if (body.who === 'top') return 0;
+    if (body.who === 'bottom') return 1;
+    if (String(game.stone1) !== 'red' && String(game.stone1) !== 'blue') throw new Error('Sheet ' + game.sheet + ' has no stone colours. Move the top or bottom teams instead.');
+    return String(game.stone1) === body.who ? 0 : 1;
+  });
+  var lineOf = function (game, slot) {
+    return JSON.parse(game.ends || '[]').map(function (end) { return end.team === slot ? end.pts : 0; });
+  };
+  var before = games.map(function (game, i) {
+    var slot = slots[i] + 1;
+    return { team: String(game['team' + slot]), logo: String(game['logo' + slot]), id: String(game['team' + slot + 'Id']), line: lineOf(game, slots[i]) };
+  });
+  games.forEach(function (game, i) {
+    var from = (i + games.length - 1) % games.length;
+    var slot = slots[i];
+    var moved = { at: played, slot: slot, carry: carry, from: { team: before[i].team, logo: before[i].logo, id: before[i].id } };
+    if (carry === 'team') {
+      moved.lines = [];
+      moved.lines[slot] = before[from].line;
+      moved.lines[1 - slot] = lineOf(game, 1 - slot);
+    }
+    game['team' + (slot + 1)] = before[from].team;
+    game['logo' + (slot + 1)] = before[from].logo;
+    game['team' + (slot + 1) + 'Id'] = before[from].id;
+    game.moved = JSON.stringify(moved);
+    writeRow('Games', game._row, game);
+  });
+  return { moved: games.length };
+}
+
+// Puts each team back on its first sheet, as long as no end has been scored since the move.
+function undoMove(body) {
+  var draw = findDraw(body.drawId);
+  var games = readTab('Games').filter(function (game) { return String(game.drawId) === String(draw.id) && movedOf(game); });
+  if (!games.length) throw new Error('The teams haven\'t moved');
+  games.forEach(function (game) {
+    var moved = movedOf(game);
+    if (String(game.final) === 'true' || JSON.parse(game.ends || '[]').length > moved.at) {
+      throw new Error('Sheet ' + game.sheet + ' has scored an end since the move. Clear it first.');
+    }
+  });
+  games.forEach(function (game) {
+    putBack(game);
+    writeRow('Games', game._row, game);
+  });
+}
+
+function putBack(game) {
+  var moved = movedOf(game);
+  if (!moved) return;
+  var slot = moved.slot + 1;
+  game['team' + slot] = moved.from.team;
+  game['logo' + slot] = moved.from.logo;
+  game['team' + slot + 'Id'] = moved.from.id;
+  game.moved = '';
 }
 
 // ----- Filling later games. A source is W:<gameId>, L:<gameId>, S:<seed> or P:<round>:<slot>.
@@ -1103,6 +1195,7 @@ function resetResults(body) {
     if (used) syncDrawClock(draw, 'reset'); // Takes the draw off the rink clock if it's still showing there.
   });
   gamesOf(draws).forEach(function (game) {
+    putBack(game);
     game.ends = '[]';
     game.final = false;
     [1, 2].forEach(function (slot) {
@@ -1124,6 +1217,7 @@ function resetDrawResults(body) {
   var draw = findDraw(body.id);
   if (String(draw.bonspielId) || String(draw.teamsFrom)) throw new Error('This draw is in a bonspiel. Use Reset all results on the bonspiel page.');
   readTab('Games').filter(function (game) { return String(game.drawId) === String(draw.id); }).forEach(function (game) {
+    putBack(game);
     game.ends = '[]';
     game.final = false;
     writeRow('Games', game._row, game);

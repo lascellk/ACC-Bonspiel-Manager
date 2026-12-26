@@ -35,7 +35,92 @@ function renderSheets() {
       <span class="sheet-title"><b>Sheet ${game.sheet}</b><span>${hasTeams(game) ? status : 'No game'}</span></span>
       ${hasTeams(game) ? endHeader(columns, game) + teamRow(game, 0, columns) + teamRow(game, 1, columns) : ''}
     </button>`;
-  }).join('') + (draw.games.some(hasTeams) ? '<button id="finish-draw" class="finish-draw" type="button">Finish draw</button>' : '');
+  }).join('') + (draw.games.some(hasTeams) ? `<div class="score-actions">${moveButton()}<button id="finish-draw" class="finish-draw" type="button">Finish draw</button></div>` : '');
+}
+
+// ----- Moving teams up a sheet partway through, e.g. after 4 ends at a social
+
+const playing = () => draw.games.filter((game) => game.team1 && game.team2);
+
+function moveButton() {
+  const games = playing();
+  if (games.length < 2 || games.some((game) => game.final)) return '';
+  const moved = games.filter((game) => game.moved);
+  if (!moved.length) return '<button id="move-teams" class="finish-draw" type="button">Move teams</button>';
+  const undoable = moved.every((game) => game.ends.length === game.moved.at);
+  return undoable ? '<button id="undo-move" class="finish-draw" type="button">Undo move</button>' : '';
+}
+
+let moveChoice = { who: '', carry: '' };
+
+function renderMoveDialog() {
+  const dialog = $('#move-dialog');
+  const games = playing();
+  const coloured = games.every((game) => game.stone === 'red' || game.stone === 'blue');
+  const whoOptions = coloured ? [['red', 'Red stones'], ['blue', 'Blue stones']] : [['top', 'Top team on each sheet'], ['bottom', 'Bottom team on each sheet']];
+  if (!whoOptions.some(([value]) => value === moveChoice.who)) moveChoice.who = '';
+  const counts = games.map((game) => game.ends.length);
+  const uneven = counts.some((count) => count !== counts[0]);
+  const slotOf = (game) => (moveChoice.who === 'bottom' ? 1 : moveChoice.who === 'top' ? 0 : game.stone === moveChoice.who ? 0 : 1);
+  const preview = moveChoice.who ? games.map((game, i) => {
+    const next = games[(i + 1) % games.length];
+    return `<li>${esc(teamName(game, slotOf(game)))}: Sheet ${game.sheet} → Sheet ${next.sheet}</li>`;
+  }).join('') : '';
+  const radio = (name, value, label) => `<label class="move-option"><input type="radio" name="${name}" value="${value}" ${moveChoice[name] === value ? 'checked' : ''}> ${label}</label>`;
+  const problem = uneven ? `Every sheet must have played the same number of ends first (${games.map((game) => `Sheet ${game.sheet}: ${game.ends.length}`).join(', ')}).`
+    : !counts[0] ? 'Score at least one end before moving the teams.' : '';
+  dialog.innerHTML = `<form method="dialog">
+    <header>
+      <div><h2>Move teams</h2><p>After end ${counts[0] || 0}, one team from each sheet moves up one sheet. The last sheet's goes to Sheet ${games[0].sheet}.</p></div>
+      <button class="close" aria-label="Close">×</button>
+    </header>
+    <fieldset><legend>Which teams move?</legend>${whoOptions.map(([value, label]) => radio('who', value, label)).join('')}</fieldset>
+    <fieldset><legend>Their score</legend>
+      ${radio('carry', 'team', 'Moves with them. Each team keeps its own total, and the higher total on each sheet wins.')}
+      ${radio('carry', 'sheet', 'Stays on the sheet. The arriving team takes over the score, and the teams on the sheet at the end get the result.')}
+    </fieldset>
+    ${preview ? `<ul class="move-preview">${preview}</ul>` : ''}
+    ${problem ? `<p class="move-problem">${problem}</p>` : ''}
+    <footer class="move-footer">
+      <button type="button" class="close">Cancel</button>
+      <button type="button" class="primary" data-move ${problem || !moveChoice.who || !moveChoice.carry ? 'disabled' : ''}>Move teams</button>
+    </footer>
+  </form>`;
+  if (!dialog.open) dialog.showModal();
+}
+
+$('#move-dialog').addEventListener('change', (event) => {
+  if (event.target.name in moveChoice) moveChoice[event.target.name] = event.target.value;
+  renderMoveDialog();
+});
+
+$('#move-dialog').addEventListener('click', async (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  event.preventDefault();
+  if (button.classList.contains('close')) return $('#move-dialog').close();
+  if (!('move' in button.dataset)) return;
+  button.disabled = true;
+  button.textContent = 'Moving…';
+  try {
+    const { moved } = await post('moveTeams', { drawId: draw.id, who: moveChoice.who, carry: moveChoice.carry });
+    $('#move-dialog').close();
+    moveChoice = { who: '', carry: '' };
+    toast(`Teams moved on ${moved} sheets`);
+  } catch (error) {
+    toast(`Not moved: ${error.message}`);
+    renderMoveDialog();
+  }
+});
+
+async function undoMove() {
+  if (!confirm('Undo the move? Each team goes back to the sheet it started on.')) return;
+  try {
+    await post('undoMove', { drawId: draw.id });
+    toast('Move undone');
+  } catch (error) {
+    toast(`Not undone: ${error.message}`);
+  }
 }
 
 const pointsGrid = (game, team) => `<div class="points" style="--team:var(--${stoneOf(game, team)})">
@@ -53,6 +138,8 @@ function renderDialog() {
   const editing = index < game.ends.length;
   const [score1, score2] = totals(game);
   const scoringOpen = editing || !game.final;
+  const lockedBefore = game.moved ? game.moved.at : 0; // ends before a move can't be changed
+  const movedNote = game.moved ? `<p class="hammer-line">Teams moved after end ${game.moved.at}: ${esc(teamName(game, game.moved.slot))} arrived${game.moved.carry === 'team' ? ' with its own score' : ' and took over the score'}.</p>` : '';
   const was = editing ? describeEnd(game, game.ends[index]) : '';
   const column = (team) => `<section>
     <h3>${stoneIcon(stoneOf(game, team))} ${esc(teamName(game, team))}</h3>
@@ -60,7 +147,7 @@ function renderDialog() {
   </section>`;
   const endChips = game.ends.map((end, i) => {
     const colour = end.team === null ? 'blank' : stoneOf(game, end.team);
-    return `<button type="button" data-edit="${i}" class="chip chip-${colour}${i === index ? ' on' : ''}" aria-label="End ${i + 1}: ${esc(describeEnd(game, end))}"><small>${i + 1}</small>${end.team === null ? '–' : end.pts}</button>`;
+    return `<button type="button" data-edit="${i}" ${i < lockedBefore ? 'disabled' : ''} class="chip chip-${colour}${i === index ? ' on' : ''}" aria-label="End ${i + 1}: ${esc(describeEnd(game, end))}"><small>${i + 1}</small>${end.team === null ? '–' : end.pts}</button>`;
   }).join('');
 
   dialog.innerHTML = `<form method="dialog">
@@ -71,13 +158,14 @@ function renderDialog() {
       </div>
       <button class="close" aria-label="Close">×</button>
     </header>
+    ${movedNote}
     ${scoringOpen ? `
       <p class="hammer-line">${HAMMER_ICON} ${hammerAt(game, index) === null ? 'Hammer not chosen' : `${esc(teamName(game, hammerAt(game, index)))} ${editing ? 'had' : 'has'} the hammer`}${was ? ` · recorded: ${esc(was)}` : ''}</p>
       <div class="score-columns">${column(0)}${column(1)}</div>
       <button type="button" class="wide" data-blank>Blank end (nobody scored)</button>` : ''}
     ${game.ends.length ? `<div class="chips"><span>Ends so far, tap to correct:</span>${endChips}${editing ? `<button type="button" class="chip" data-edit="">Back</button>` : ''}</div>` : ''}
     <footer>
-      <button type="button" data-undo ${game.ends.length ? '' : 'disabled'}>Undo last end</button>
+      <button type="button" data-undo ${game.ends.length > lockedBefore ? '' : 'disabled'}>Undo last end</button>
       ${game.hammer === null
         ? [0, 1].map((team) => `<button type="button" data-swap data-hammer="${team}">${esc(teamName(game, team))} has hammer</button>`).join('')
         : '<button type="button" data-swap>Swap hammer</button>'}
@@ -121,6 +209,8 @@ function closeDialog() {
 
 $('#sheets').addEventListener('click', (event) => {
   if (event.target.id === 'finish-draw') return finishDraw();
+  if (event.target.id === 'move-teams') return renderMoveDialog();
+  if (event.target.id === 'undo-move') return undoMove();
   const card = event.target.closest('[data-sheet]');
   if (!card) return;
   openSheet = Number(card.dataset.sheet);

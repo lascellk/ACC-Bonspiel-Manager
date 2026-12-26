@@ -1,5 +1,5 @@
 // Bonspiel rules: building games, placing them in draws, and ranking teams. No DOM here.
-import { totals } from './core.js';
+import { teamEnds, totals } from './core.js';
 
 export const SHEETS = 4;
 export const MAX_TEAMS = 16;
@@ -311,11 +311,11 @@ function pointsFor(settings, mine, theirs) {
 
 const seedOrder = (team) => Number(team.seed) || Infinity;
 
-const endsWon = (game, side) => game.ends.filter((end) => end.team === side && end.pts > 0).length;
+const endsWon = (game, side) => teamEnds(game, side).filter((pts) => pts > 0).length;
 
 // A limit of 0 counts every point. The limit never changes the game's real score.
-const cappedScore = (game, side, limit) => game.ends.filter((end) => end.team === side)
-  .reduce((sum, end) => sum + (limit ? Math.min(end.pts, limit) : end.pts), 0);
+const cappedScore = (game, side, limit) => teamEnds(game, side)
+  .reduce((sum, pts) => sum + (limit ? Math.min(pts, limit) : pts), 0);
 
 // The numbers an organiser can type over. A team's standing holds only the ones changed.
 export const STANDING_FIELDS = ['played', 'won', 'tied', 'lost', 'endsWon', 'scored', 'points', 'diff'];

@@ -26,13 +26,24 @@ export function hammerAt(game, endIndex) {
 
 export const currentHammer = (game) => hammerAt(game, game.ends.length);
 
-export function totals(game) {
-  const score = [0, 0];
-  game.ends.forEach((end) => {
-    if (end.team !== null) score[end.team] += end.pts;
+// When teams move up a sheet partway through (game.moved), a team that keeps its own score brings the points it
+// scored before the move (moved.lines). Otherwise the arriving team takes over the score already on the sheet.
+const carried = (game, index) => Boolean(game.moved?.lines) && index < game.moved.at;
+
+// The points this team scored in each end so far, 0 where it didn't score.
+export function teamEnds(game, team) {
+  return game.ends.map((end, index) => {
+    if (carried(game, index)) return Number(game.moved.lines[team]?.[index]) || 0;
+    return end && end.team === team ? end.pts : 0;
   });
-  return score;
 }
+
+export function totals(game) {
+  return [0, 1].map((team) => teamEnds(game, team).reduce((sum, pts) => sum + pts, 0));
+}
+
+// True for a line score cell that the team now on the sheet didn't play itself (before the move, in the slot that changed).
+export const beforeMove = (game, team, index) => Boolean(game.moved) && game.moved.slot === team && index < game.moved.at;
 
 export const stoneOf = (game, team) => {
   if (game.stone !== 'red' && game.stone !== 'blue') return 'none';
