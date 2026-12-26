@@ -22,7 +22,7 @@ Unticking **Show timer** on a draw hides the countdown and the **Start draw** bu
 
 Once a draw has started, the scoring page also has **Reset**, which puts the timer back to full time and stopped, and takes the draw off the rink clock. The admin page still shows the timer.
 
-The hammer is worked out from the ends: the team that scores gives up the hammer, and a blank end leaves it where it was. Correcting an earlier end updates everything after it. **Swap hammer** flips who started with it, for when the setup was wrong. A new hand-made draw starts with no stone colour or hammer chosen, and can be saved that way: those stones show grey, and no team has the hammer until it is chosen in the draw, by the wheels, or on the scoring page, where **Swap hammer** becomes a button for each team. The first scored end also settles it.
+The hammer is worked out from the ends: the team that scores gives up the hammer, and a blank end leaves it where it was. Correcting an earlier end updates everything after it. **Swap hammer** flips who started with it, for when the setup was wrong. A new hand-made draw, and every draw in a generated bonspiel schedule, starts with no stone colour or hammer chosen, and can be saved that way: those stones show grey, and no team has the hammer until it is chosen in the draw, by the wheels, or on the scoring page, where **Swap hammer** becomes a button for each team. The first scored end also settles it.
 
 If a tied game needs an extra end, keep scoring: the line score grows by itself. **Finish game** stops a sheet early and removes its hammer. Finishing a game with no ends scored asks first, because it counts as a 0-0 tie.
 

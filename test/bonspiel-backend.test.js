@@ -386,3 +386,16 @@ test('a hand-made draw linked to an archived bonspiel cannot be deleted until it
   admin(api, { action: 'archiveBonspiel', id, archived: false });
   assert.equal(admin(api, { action: 'deleteDraw', id: drawId }).ok, true);
 });
+
+test('a generated schedule leaves stones and hammer unchosen', () => {
+  const { api, id, teams } = withBonspiel();
+  const saved = admin(api, { action: 'saveSchedule', id, draws: [{ name: 'Draw 1', startsAt: '2026-11-06T09:00', games: [
+    slot('p1', 1, { phase: 'pool', team1Id: teams[0], team2Id: teams[1] }),
+    slot('p2', 2, { phase: 'pool', team1Id: teams[2], team2Id: teams[3], hammer: 1 }),
+  ] }] });
+  assert.equal(saved.ok, true, saved.error);
+  const [one, two] = api.get({ action: 'bonspiel', id }).draws[0].games;
+  assert.equal(one.stone, '');
+  assert.equal(one.hammer, null);
+  assert.equal(two.hammer, 1); // a hammer the schedule chose is kept
+});

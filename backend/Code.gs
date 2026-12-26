@@ -1259,7 +1259,8 @@ function saveSchedule(body) {
     var seen = {};
     for (var sheet = 1; sheet <= SHEETS; sheet++) {
       var game = (input.games || []).filter(function (g) { return Number(g.sheet) === sheet; })[0];
-      var next = { drawId: drawId, sheet: sheet, stone1: 'red', hammer: 0, ends: '[]', final: false };
+      // Like a hand-made draw, stones and hammer start unchosen, for the wheels or the scorer to decide.
+      var next = { drawId: drawId, sheet: sheet, stone1: '', hammer: '', ends: '[]', final: false };
       if (game) {
         [1, 2].forEach(function (slot) {
           var id = String(game['team' + slot + 'Id'] || '');
@@ -1270,7 +1271,7 @@ function saveSchedule(body) {
           next['source' + slot] = qualifySource(game['source' + slot]);
         });
         next.gameId = qualify(game.id);
-        next.hammer = Number(game.hammer) === 1 ? 1 : 0;
+        if (game.hammer === 0 || game.hammer === 1) next.hammer = game.hammer;
         next.phase = cleanText(game.phase, 10);
         next.bracket = cleanText(game.bracket, 10);
       }
