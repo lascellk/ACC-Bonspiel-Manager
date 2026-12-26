@@ -34,6 +34,11 @@ async function refresh() {
   renderTvView();
 }
 
+// A schedule made on a bonspiel page in another tab shows up here when this tab is opened again.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refresh().catch(() => {});
+});
+
 const adHoc = (draw) => !draw.bonspielId && !draw.teamsFrom;
 
 function renderTvView() {
@@ -82,7 +87,7 @@ function drawCard(draw, archived = false) {
     <header>
       <div><h3>${esc(draw.name)}${draw.id === liveId ? ' <span class="badge">Live</span>' : ''}</h3>
       <p>${esc(draw.startsAt.replace('T', ' ') || draw.date)} · ${draw.ends} ends · ${draw.minutes} min${draw.showTimer ? '' : ' (timer hidden)'}</p>
-      ${bonspielName(draw.teamsFrom) ? `<p>${esc(bonspielName(draw.teamsFrom))}</p>` : ''}</div>
+      ${bonspielName(draw.bonspielId || draw.teamsFrom) ? `<p>${esc(bonspielName(draw.bonspielId || draw.teamsFrom))}</p>` : ''}</div>
     </header>
     <ol>${draw.games.map((game) => `<li>${matchup(game)}</li>`).join('')}</ol>
     <footer>
