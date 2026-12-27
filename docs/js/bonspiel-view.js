@@ -55,22 +55,23 @@ export function linkedSchedule(linkedDraws) {
 export function standingsHtml(data) {
   const { bonspiel, teams } = data;
   if (bonspiel.format === 'single' || bonspiel.format === 'double') return '<p class="empty">This format has a bracket, not standings.</p>';
-  const { trackEnds, scorePoints, maxEndPoints, pointsPerScore = 1 } = bonspiel.settings;
+  const { trackEnds, scorePoints, maxEndPoints, pointsPerScore = 1, drawToButton } = bonspiel.settings;
   const groups = poolStandings(teams, standingGames(data), bonspiel.settings);
   const keys = [
     trackEnds && 'EW is ends won.',
     scorePoints && `Sc is points scored${maxEndPoints ? `, counting at most ${maxEndPoints} an end` : ''}${pointsPerScore !== 1 ? `; each is worth ${pointsPerScore} ${pointsPerScore === 1 ? 'point' : 'points'} in Pts` : ''}.`,
+    drawToButton && 'DtB is draw to the button points, included in Pts.',
   ].filter(Boolean);
   let flagged = false;
   const tables = groups.map(({ pool, rows }) => `<div class="table-wrap">
     ${pool ? `<h3>Pool ${esc(pool)}</h3>` : ''}
     <table class="standings">
-      <thead><tr><th>#</th><th class="left">Team</th><th>GP</th><th>W</th><th>T</th><th>L</th>${trackEnds ? '<th>EW</th>' : ''}${scorePoints ? '<th>Sc</th>' : ''}<th>Pts</th><th>Diff</th></tr></thead>
+      <thead><tr><th>#</th><th class="left">Team</th><th>GP</th><th>W</th><th>T</th><th>L</th>${trackEnds ? '<th>EW</th>' : ''}${scorePoints ? '<th>Sc</th>' : ''}${drawToButton ? '<th>DtB</th>' : ''}<th>Pts</th><th>Diff</th></tr></thead>
       <tbody>${rows.map((row) => {
         flagged = flagged || (row.unresolved && row.played > 0);
         return `<tr>
           <td>${row.rank}${row.unresolved && row.played > 0 ? '*' : ''}</td><td class="left"><span class="standing-team">${logoHtml(row.team.logo, row.team.name, 22)} ${esc(row.team.name)}</span></td><td>${row.played}</td>
-          <td>${row.won}</td><td>${row.tied}</td><td>${row.lost}</td>${trackEnds ? `<td>${row.endsWon}</td>` : ''}${scorePoints ? `<td>${row.scored}</td>` : ''}<td><b>${row.points}</b></td><td>${row.diff > 0 ? '+' : ''}${row.diff}</td>
+          <td>${row.won}</td><td>${row.tied}</td><td>${row.lost}</td>${trackEnds ? `<td>${row.endsWon}</td>` : ''}${scorePoints ? `<td>${row.scored}</td>` : ''}${drawToButton ? `<td>${row.dtb}</td>` : ''}<td><b>${row.points}</b></td><td>${row.diff > 0 ? '+' : ''}${row.diff}</td>
         </tr>`;
       }).join('')}</tbody>
     </table>

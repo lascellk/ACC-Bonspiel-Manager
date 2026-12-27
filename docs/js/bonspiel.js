@@ -11,7 +11,7 @@ export const FORMATS = {
 };
 export const DEFAULT_SETTINGS = {
   gamesPerTeam: 3, poolCount: 2, playoffSize: 4, pointsWin: 2, pointsTie: 1, pointsLoss: 0, ends: 8, minutes: 95,
-  trackEnds: false, pointsPerEnd: 1, scorePoints: false, pointsPerScore: 1, maxEndPoints: 0, standingsView: 'pools',
+  trackEnds: false, pointsPerEnd: 1, scorePoints: false, pointsPerScore: 1, maxEndPoints: 0, drawToButton: false, standingsView: 'pools',
 };
 
 const POOL_NAMES = ['A', 'B', 'C', 'D'];
@@ -318,7 +318,7 @@ const cappedScore = (game, side, limit) => teamEnds(game, side)
   .reduce((sum, pts) => sum + (limit ? Math.min(pts, limit) : pts), 0);
 
 // The numbers an organiser can type over. A team's standing holds only the ones changed.
-export const STANDING_FIELDS = ['played', 'won', 'tied', 'lost', 'endsWon', 'scored', 'points', 'diff'];
+export const STANDING_FIELDS = ['played', 'won', 'tied', 'lost', 'endsWon', 'scored', 'dtb', 'points', 'diff'];
 
 // Rank by points, then head-to-head among the tied teams, then points-for difference. Head-to-head
 // counts only win, tie and loss points. Draw-shot results aren't recorded, so a tie that remains is
@@ -352,9 +352,13 @@ export function standings(teams, games, settings, opponents = teams) {
 
   rows.forEach((item) => {
     item.diff = item.pf - item.pa;
+    item.dtb = 0;
     STANDING_FIELDS.forEach((field) => {
       if (Number.isFinite(item.team.standing?.[field])) item[field] = item.team.standing[field];
     });
+    // Draw to the button points are never worked out: the organiser types them in, and they add to Pts
+    // unless Pts itself was typed over.
+    if (settings.drawToButton && !Number.isFinite(item.team.standing?.points)) item.points = Math.round((item.points + item.dtb) * 100) / 100;
   });
 
   const headToHead = (group) => {

@@ -27,7 +27,7 @@ var MAX_PIN_FAILURES = 10;
 var PIN_LOCK_SECONDS = 15 * 60;
 // Who is emailed when a lockout starts. The LOCKOUT_EMAIL script property can name someone else.
 var LOCKOUT_EMAIL = 'clubmgr@almontecurling.ca';
-var STANDING_FIELDS = ['played', 'won', 'tied', 'lost', 'endsWon', 'scored', 'points', 'diff'];
+var STANDING_FIELDS = ['played', 'won', 'tied', 'lost', 'endsWon', 'scored', 'dtb', 'points', 'diff'];
 var SPIN_MAX_MS = 30 * 60000; // The wheels leave the TV by themselves if the admin page goes away.
 
 var ACTIONS = {
@@ -900,6 +900,7 @@ function cleanSettings(settings) {
     scorePoints: s.scorePoints === true,
     pointsPerScore: decimalNumber(s.pointsPerScore, 1, 0, 10),
     maxEndPoints: wholeNumber(s.maxEndPoints, 0, 0, 8),
+    drawToButton: s.drawToButton === true,
     ends: wholeNumber(s.ends, 8, 1, 12),
     minutes: wholeNumber(s.minutes, 95, 1, 600),
     standingsView: s.standingsView === 'overall' ? 'overall' : 'pools'

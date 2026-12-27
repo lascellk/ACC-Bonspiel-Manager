@@ -295,13 +295,15 @@ test('a draw taken off live stays off until it is made live again', () => {
 });
 test('end and score options are saved and forced into range', () => {
   const { api, id } = withBonspiel();
-  const options = { trackEnds: true, pointsPerEnd: 3, scorePoints: true, pointsPerScore: 0.5, maxEndPoints: 99 };
+  const options = { trackEnds: true, pointsPerEnd: 3, scorePoints: true, pointsPerScore: 0.5, maxEndPoints: 99, drawToButton: true };
   admin(api, { action: 'saveBonspiel', bonspiel: { id, name: 'x', format: 'pools', settings: options } });
   const { settings: saved } = api.get({ action: 'bonspiel', id }).bonspiel;
   assert.deepEqual([saved.trackEnds, saved.pointsPerEnd, saved.scorePoints, saved.pointsPerScore, saved.maxEndPoints], [true, 3, true, 0.5, 8]);
+  assert.equal(saved.drawToButton, true);
   const fresh = withBonspiel();
   const { settings: blank } = fresh.api.get({ action: 'bonspiel', id: fresh.id }).bonspiel;
   assert.deepEqual([blank.trackEnds, blank.pointsPerEnd, blank.scorePoints, blank.pointsPerScore, blank.maxEndPoints], [false, 1, false, 1, 0]);
+  assert.equal(blank.drawToButton, false);
 });
 test('typed-in standings are saved per team, kept through a team edit, and cleared when left empty', () => {
   const { api, id, teams } = withBonspiel();
@@ -309,6 +311,8 @@ test('typed-in standings are saved per team, kept through a team edit, and clear
   assert.equal(scorer(api, { action: 'saveStandings', id, teams: [{ id: teams[0], standing: { points: 5 } }] }).ok, false);
   admin(api, { action: 'saveStandings', id, teams: [{ id: teams[0], standing: { points: '7', diff: -3, won: '', rank: 1 } }, { id: teams[1], standing: { lost: 5000 } }] });
   assert.deepEqual(standing(), [{ points: 7, diff: -3 }, { lost: 999 }, {}, {}]);
+  admin(api, { action: 'saveStandings', id, teams: [{ id: teams[2], standing: { dtb: 2 } }] });
+  assert.deepEqual(standing()[2], { dtb: 2 });
   admin(api, { action: 'saveTeam', team: { id: teams[0], bonspielId: id, name: 'Renamed' } });
   assert.deepEqual(standing()[0], { points: 7, diff: -3 });
   admin(api, { action: 'saveStandings', id, teams: [{ id: teams[0], standing: {} }] });

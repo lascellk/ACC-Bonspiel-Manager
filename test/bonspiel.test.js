@@ -302,6 +302,15 @@ test('both options add up and can change the order', () => {
   assert.equal(rows[0].team.id, 't2');
   assert.deepEqual(rows.map((row) => row.points), [0 + 3 + 4, 2 + 1 + 2]);
 });
+test('draw to the button points are typed in and added to Pts only when switched on', () => {
+  const teams = makeTeams(2).map((team) => ({ ...team, standing: team.id === 't2' ? { dtb: 3 } : {} }));
+  const off = rowsById(standings(teams, [endsGame], settings));
+  assert.deepEqual([off.t1.points, off.t2.points], [2, 0]);
+  const on = standings(teams, [endsGame], { ...settings, drawToButton: true });
+  assert.deepEqual(on.map((row) => [row.team.id, row.dtb, row.points]), [['t2', 3, 3], ['t1', 0, 2]]);
+  const typed = rowsById(standings(teams.map((team) => ({ ...team, standing: { ...team.standing, points: 1 } })), [endsGame], { ...settings, drawToButton: true }));
+  assert.equal(typed.t2.points, 1);
+});
 test('playoff seeds take pool winners first', () => {
   const teams = makeTeams(4).map((team, i) => ({ ...team, pool: i < 2 ? 'A' : 'B' }));
   const games = [played('t1', 't2', 5, 1), played('t3', 't4', 9, 1)];

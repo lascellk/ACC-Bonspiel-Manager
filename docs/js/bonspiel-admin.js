@@ -132,6 +132,7 @@ function renderDetails() {
     ${checkbox('scorePoints', 'Add points for total score', s.scorePoints, 'pools fixed')}
     ${number('pointsPerScore', 'Points for each point scored (e.g. 0.5)', s.pointsPerScore, 0, 10, 'pools fixed', 'scorePoints', '0.1')}
     ${number('maxEndPoints', 'Most points an end (0 for no limit)', s.maxEndPoints, 0, 8, 'pools fixed', 'scorePoints')}
+    ${checkbox('drawToButton', 'Draw to the button (DtB) points, typed in on Edit standings', s.drawToButton, 'pools fixed')}
     <fieldset class="choices grow" data-for="pools fixed"><legend>Standings show</legend>
       ${['pools', 'overall'].map((value) => `<label><input type="radio" name="standingsView" value="${value}" ${s.standingsView === value ? 'checked' : ''}> ${value === 'pools' ? 'A table for each pool' : 'All teams in one table'}</label>`).join('')}
     </fieldset>
@@ -219,12 +220,13 @@ function saveDetails(form) {
     return;
   }
   const values = Object.fromEntries(new FormData(form));
-  const { name, startDate, format, trackEnds, scorePoints, gameType, standingsView, source, ccmEvent: chosenId, ...numbers } = values;
+  const { name, startDate, format, trackEnds, scorePoints, drawToButton, gameType, standingsView, source, ccmEvent: chosenId, ...numbers } = values;
   const settings = {
     ...DEFAULT_SETTINGS,
     ...Object.fromEntries(Object.entries(numbers).map(([key, value]) => [key, Number(value)])),
     trackEnds: Boolean(trackEnds),
     scorePoints: Boolean(scorePoints),
+    drawToButton: Boolean(drawToButton),
     standingsView: standingsView || 'pools',
   };
   const id = data?.bonspiel.id || '';
@@ -624,12 +626,12 @@ function seedingPanel() {
 
 const RESET_WARNING = 'Delete every score in this bonspiel, including its linked hand-made draws, and all typed standings? '
   + 'Timers restart, and games filled from results or seeds wait for their teams again. This can\'t be undone.';
-const STANDING_LABELS = { played: 'GP', won: 'W', tied: 'T', lost: 'L', endsWon: 'EW', scored: 'Sc', points: 'Pts', diff: 'Diff' };
+const STANDING_LABELS = { played: 'GP', won: 'W', tied: 'T', lost: 'L', endsWon: 'EW', scored: 'Sc', dtb: 'DtB', points: 'Pts', diff: 'Diff' };
 
 // Each box shows the number worked out from the games. A number typed in replaces it, and an empty box goes back to it.
 function standingsForm() {
   const { settings } = data.bonspiel;
-  const fields = STANDING_FIELDS.filter((field) => (field !== 'endsWon' || settings.trackEnds) && (field !== 'scored' || settings.scorePoints));
+  const fields = STANDING_FIELDS.filter((field) => (field !== 'endsWon' || settings.trackEnds) && (field !== 'scored' || settings.scorePoints) && (field !== 'dtb' || settings.drawToButton));
   const games = standingGames(data);
   const worked = new Map(standings(data.teams.map((team) => ({ ...team, standing: {} })), games, settings).map((row) => [row.team.id, row]));
   const order = poolStandings(data.teams, games, settings).flatMap((group) => group.rows);
