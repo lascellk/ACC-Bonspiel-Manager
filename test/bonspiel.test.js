@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   assignDraws, assignPools, buildGames, doubleKnockout, drawTimes, fixedGames, linkedGames, nextRound, pairRound, playoffGames, playoffSeeds,
-  drawResults, poolStandings, roundRobin, standingGames, scheduleProblems, singleKnockout, sourceLabel, standings, swapGames, SHEETS,
+  drawResults, fullSchedule, poolStandings, roundRobin, standingGames, scheduleProblems, singleKnockout, sourceLabel, standings, swapGames, SHEETS,
 } from '../docs/js/bonspiel.js';
 
 const SIZES = [4, 7, 8, 12, 15, 16];
@@ -378,4 +378,21 @@ test('an ad-hoc draw ranks its finished games with its own points', () => {
   const rows = poolStandings(data.teams, standingGames(data), data.bonspiel.settings)[0].rows;
   assert.deepEqual(rows.slice(0, 4).map((row) => [row.team.name, row.points]), [['Reds', 12], ['Greens', 7], ['Golds', 7], ['Blues', 2]]);
   assert.equal(rows.find((row) => row.team.name === 'Pinks').played, 0);
+});
+
+test('the schedule includes linked hand-made draws with teams, in order of start', () => {
+  const game = (team1, team2) => ({ sheet: 1, team1, team2, ends: [] });
+  const saved = [
+    { id: 'd1', startsAt: '2026-12-28T09:00', games: [game('', '')] },
+    { id: 'd2', startsAt: '2026-12-28T10:50', games: [game('', '')] },
+  ];
+  const linked = [
+    { id: 'h3', startsAt: '2026-12-28T12:50', games: [game('A', 'B')] },
+    { id: 'h0', startsAt: '2026-12-28T08:00', games: [game('C', 'D')] },
+    { id: 'empty', startsAt: '2026-12-28T11:00', games: [game('', '')] },
+    { id: 'dated', startsAt: '', date: '2026-12-29', games: [game('E', '')] },
+  ];
+  assert.deepEqual(fullSchedule(saved, linked).map((draw) => draw.id), ['h0', 'd1', 'd2', 'h3', 'dated']);
+  assert.deepEqual(fullSchedule(saved).map((draw) => draw.id), ['d1', 'd2']);
+  assert.deepEqual(fullSchedule([], linked.slice(0, 2)).map((draw) => draw.id), ['h0', 'h3']);
 });

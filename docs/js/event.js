@@ -2,8 +2,8 @@
 // With ?tv=1 it fills a TV and moves through its tabs by itself.
 import { hasTeams } from './core.js';
 import { configured, get, getPin, post, serverNow } from './api.js';
-import { currentBonspiel, drawResults, FORMATS } from './bonspiel.js';
-import { bracketHtml, linkedSchedule, scheduleHtml, standingsHtml, teamsHtml } from './bonspiel-view.js';
+import { currentBonspiel, drawResults, FORMATS, fullSchedule } from './bonspiel.js';
+import { bracketHtml, scheduleHtml, standingsHtml, teamsHtml } from './bonspiel-view.js';
 import { endHeader, esc, lineColumns, loadLogos, notConfiguredNotice, paintClock, teamRow, toast } from './view.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -39,9 +39,9 @@ function tabs() {
   return [...first, 'Schedule', ...(usesStandings() ? ['Standings'] : []), ...(usesBracket() ? ['Bracket'] : []), 'Teams'];
 }
 
-// The saved schedule if there is one, otherwise the hand-made draws linked to this bonspiel.
+// The saved schedule and the hand-made draws linked to this bonspiel, in order of start.
 function scheduleDraws() {
-  return data.draws.length ? data.draws : linkedSchedule(data.linkedDraws);
+  return fullSchedule(data.draws, data.linkedDraws);
 }
 
 // The four sheets end by end, as on the scoring page, but read-only.

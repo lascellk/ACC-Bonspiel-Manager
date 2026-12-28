@@ -1,10 +1,10 @@
 // Organiser page: details, teams, schedule, then running the event.
 import { configured, get, post } from './api.js';
 import {
-  assignDraws, assignPools, buildGames, bySeed, DEFAULT_SETTINGS, drawTimes, flatGames, FORMATS, makeTeams, MAX_TEAMS, nextRound, pairRound,
+  assignDraws, assignPools, buildGames, bySeed, DEFAULT_SETTINGS, drawTimes, flatGames, FORMATS, fullSchedule, makeTeams, MAX_TEAMS, nextRound, pairRound,
   playoffSeeds, poolStandings, scheduleProblems, SHEETS, sourceLabel, STANDING_FIELDS, standingGames, standings, swapGames, teamNames,
 } from './bonspiel.js';
-import { bracketHtml, linkedSchedule, scheduleHtml, standingsHtml } from './bonspiel-view.js';
+import { bracketHtml, scheduleHtml, standingsHtml } from './bonspiel-view.js';
 import { applyGameType, esc, gameTypeFields, loadLogos, logoHtml, logoOptions, notConfiguredNotice, requirePin, STOP_LIVE_WARNING, toast } from './view.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -552,7 +552,7 @@ function renderSchedule() {
     ${started ? '<p class="note grow">Scores have been entered, so this schedule can no longer be replaced or deleted.</p>' : ''}
   </form>`;
   if (!preview) {
-    $('#content').innerHTML = `${controls}<section class="panel">${scheduleHtml(data.draws, liveId)}</section>`;
+    $('#content').innerHTML = `${controls}<section class="panel">${scheduleHtml(fullSchedule(data.draws, data.linkedDraws), liveId)}</section>`;
     return;
   }
   $('#content').innerHTML = `${controls}<section class="panel">
@@ -679,7 +679,7 @@ function renderRun() {
     ${standingsHtml(data)}
   </section>`;
   $('#content').innerHTML = `${roundPanel() || seedingPanel()}
-    <section class="panel"><h2>Draws</h2>${scheduleHtml([...data.draws, ...linkedSchedule(data.linkedDraws)], liveId)}</section>
+    <section class="panel"><h2>Draws</h2>${scheduleHtml(fullSchedule(data.draws, data.linkedDraws), liveId)}</section>
     ${hasStandings ? standingsPanel : ''}
     <section class="panel"><h2>Bracket</h2>${bracketHtml(data.draws)}</section>`;
   document.querySelectorAll('[data-draw-actions]').forEach((slot) => {

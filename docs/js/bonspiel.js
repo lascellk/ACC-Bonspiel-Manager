@@ -466,6 +466,14 @@ export function linkedGames(linkedDraws, teams) {
 
 export const standingGames = ({ draws, linkedDraws = [], teams }) => [...flatGames(draws), ...linkedGames(linkedDraws, teams)];
 
+// The saved schedule plus the hand-made draws linked to the bonspiel that have teams, in order of start.
+// A draw with only a date sorts by that date; equal times keep the saved draws first.
+export function fullSchedule(draws, linkedDraws = []) {
+  const when = (draw) => draw.startsAt || draw.date || '';
+  const linked = linkedDraws.filter((draw) => draw.games.some((game) => game.team1 || game.team2));
+  return [...draws, ...linked].sort((a, b) => when(a).localeCompare(when(b)));
+}
+
 // An ad-hoc draw (no bonspiel) as a one-table event, so the standings code ranks its finished games with the
 // draw's own points. Teams are the names on its sheets, matched ignoring capitals.
 export function drawResults(draw) {

@@ -46,12 +46,6 @@ export function scheduleHtml(draws, liveId) {
   </article>`).join('')}</div>`;
 }
 
-// Hand-made draws linked to a bonspiel that have teams, in order of start.
-export function linkedSchedule(linkedDraws) {
-  const when = (draw) => draw.startsAt || draw.date;
-  return linkedDraws.filter((draw) => draw.games.some(hasTeams)).sort((a, b) => when(a).localeCompare(when(b)));
-}
-
 export function standingsHtml(data) {
   const { bonspiel, teams } = data;
   if (bonspiel.format === 'single' || bonspiel.format === 'double') return '<p class="empty">This format has a bracket, not standings.</p>';
