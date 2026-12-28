@@ -280,6 +280,18 @@ test('the TV can show a bonspiel page and go back to the scoreboard', () => {
   admin(api, { action: 'deleteBonspiel', id });
   assert.equal(api.get().tv, '');
 });
+test('the TV can show only a bonspiel\'s standings, and leaves them when it is archived or deleted', () => {
+  const { api, id } = withBonspiel();
+  assert.equal(admin(api, { action: 'setTvView', bonspielId: id, standings: true }).tv, `standings:${id}`);
+  assert.equal(api.get().tv, `standings:${id}`);
+  assert.equal(admin(api, { action: 'setTvView', bonspielId: id }).tv, id);
+  admin(api, { action: 'setTvView', bonspielId: id, standings: true });
+  assert.equal(admin(api, { action: 'archiveBonspiel', id, archived: true }).tv, '');
+  admin(api, { action: 'archiveBonspiel', id, archived: false });
+  admin(api, { action: 'setTvView', bonspielId: id, standings: true });
+  admin(api, { action: 'deleteBonspiel', id });
+  assert.equal(api.get().tv, '');
+});
 test('a draw taken off live stays off until it is made live again', () => {
   const { api, one } = withBracket();
   admin(api, { action: 'goLive', id: one });

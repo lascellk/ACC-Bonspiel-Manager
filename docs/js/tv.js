@@ -19,7 +19,9 @@ function showEvent(id) {
   eventId = id;
   const frame = $('#tv-event');
   frame.hidden = !id;
-  const page = id.startsWith('draw:') ? `draw=${encodeURIComponent(id.slice(5))}` : `id=${encodeURIComponent(id)}`;
+  const page = id.startsWith('draw:') ? `draw=${encodeURIComponent(id.slice(5))}`
+    : id.startsWith('standings:') ? `id=${encodeURIComponent(id.slice(10))}&only=Standings`
+      : `id=${encodeURIComponent(id)}`;
   frame.src = id ? `event.html?${page}&tv=1` : 'about:blank';
 }
 

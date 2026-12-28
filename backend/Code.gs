@@ -394,8 +394,8 @@ function stopLive() {
   PropertiesService.getScriptProperties().deleteProperty('LIVE_DRAW');
 }
 
-// What the TV shows over the scoreboard: a bonspiel id for its public page, 'draw:<id>' for an ad-hoc draw's
-// results, or '' for the scoreboard.
+// What the TV shows over the scoreboard: a bonspiel id for its public page, 'standings:<id>' for only that
+// bonspiel's standings, 'draw:<id>' for an ad-hoc draw's results, or '' for the scoreboard.
 function tvBonspiel() {
   return PropertiesService.getScriptProperties().getProperty('TV_BONSPIEL') || '';
 }
@@ -410,7 +410,14 @@ function setTvView(body) {
     props.deleteProperty('TV_BONSPIEL');
     return;
   }
-  props.setProperty('TV_BONSPIEL', String(findBonspiel(body.bonspielId).id));
+  var id = String(findBonspiel(body.bonspielId).id);
+  props.setProperty('TV_BONSPIEL', body.standings ? 'standings:' + id : id);
+}
+
+// True when the TV shows this bonspiel, its whole page or only its standings.
+function tvShowsBonspiel(id) {
+  var tv = tvBonspiel();
+  return tv === String(id) || tv === 'standings:' + id;
 }
 
 // The wheels on the TV, or null. They can be for any draw, not only the live one, so they carry their own team names.
@@ -939,7 +946,7 @@ function removeDraws(draws) {
 
 function deleteBonspiel(body) {
   var row = findBonspiel(body.id);
-  if (tvBonspiel() === String(body.id)) setTvView({});
+  if (tvShowsBonspiel(body.id)) setTvView({});
   removeDraws(drawsOf(body.id));
   deleteRows('Teams', teamsOf(body.id));
   deleteRows('Players', playersOf(body.id));
@@ -951,7 +958,7 @@ function archiveBonspiel(body) {
   var row = findBonspiel(body.id);
   row.archived = body.archived ? 'true' : '';
   writeRow('Bonspiels', row._row, row);
-  if (body.archived && tvBonspiel() === String(row.id)) setTvView({});
+  if (body.archived && tvShowsBonspiel(row.id)) setTvView({});
 }
 
 // ----- Players, from a CCM event's registrations or added by hand

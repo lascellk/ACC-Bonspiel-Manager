@@ -21,6 +21,7 @@ let live = null; // The draw live on the scoreboard, from any bonspiel.
 let liveShown = '';
 let picked = false; // True once the visitor chooses a tab; until then a live draw opens on the Live tab.
 let onTv = false;
+let only = ''; // A single tab to show, from ?only=.
 let adHocId = '';
 
 const usesBracket = () => data.draws.some((draw) => draw.games.some((game) => game.bracket));
@@ -34,6 +35,8 @@ function liveHere() {
 }
 
 function tabs() {
+  // ?only=Standings (the TV's standings view) keeps to that one tab while the bonspiel has it.
+  if (only && !data.adHoc && only === 'Standings' && usesStandings()) return [only];
   const first = liveHere() ? ['Live'] : [];
   if (data.adHoc) return [...first, 'Results', 'Scores'];
   return [...first, 'Schedule', ...(usesStandings() ? ['Standings'] : []), ...(usesBracket() ? ['Bracket'] : []), 'Teams'];
@@ -215,6 +218,7 @@ async function start() {
   const id = params.get('id');
   const drawId = params.get('draw');
   onTv = params.has('tv');
+  only = params.get('only') || '';
   setInterval(paintLiveClock, 250);
   if (!onTv) setInterval(pollLive, LIVE_POLL_MS);
   if (drawId) {

@@ -16,7 +16,7 @@ let live = null;
 let editing = null;
 let bonspiels = [];
 let sourceTeams = []; // Teams of the bonspiel chosen in the draw editor.
-let tvBonspiel = ''; // The bonspiel on the TV, 'draw:<id>' for an ad-hoc draw's results, or '' for the scoreboard.
+let tvBonspiel = ''; // The bonspiel on the TV, 'standings:<id>' for only its standings, 'draw:<id>' for an ad-hoc draw's results, or '' for the scoreboard.
 let spinning = false; // True until the TV has had time to finish the wheels.
 
 const blankGame = (sheet) => ({ sheet, team1: '', team2: '', logo1: '', logo2: '', stone: '', hammer: null });
@@ -43,14 +43,19 @@ const adHoc = (draw) => !draw.bonspielId && !draw.teamsFrom;
 
 function renderTvView() {
   const results = tvBonspiel.startsWith('draw:');
+  const standingsOnly = tvBonspiel.startsWith('standings:');
+  const onTv = standingsOnly ? tvBonspiel.slice(10) : tvBonspiel; // The bonspiel the TV shows, if any.
   const choice = $('#tv-view [value=bonspiel]');
+  const standingsChoice = $('#tv-view [value=standings]');
   const select = $('#tv-bonspiel');
   $('#tv-view [value=scoreboard]').checked = !tvBonspiel;
-  choice.checked = Boolean(tvBonspiel) && !results;
-  const shown = bonspiels.filter((item) => !item.archived || item.id === tvBonspiel);
+  choice.checked = Boolean(tvBonspiel) && !results && !standingsOnly;
+  standingsChoice.checked = standingsOnly;
+  const shown = bonspiels.filter((item) => !item.archived || item.id === onTv);
   choice.disabled = !shown.length;
-  select.innerHTML = shown.map((item) => `<option value="${esc(item.id)}" ${item.id === tvBonspiel ? 'selected' : ''}>${esc(item.name)}</option>`).join('');
-  select.hidden = !choice.checked;
+  standingsChoice.disabled = !shown.length;
+  select.innerHTML = shown.map((item) => `<option value="${esc(item.id)}" ${item.id === onTv ? 'selected' : ''}>${esc(item.name)}</option>`).join('');
+  select.hidden = !choice.checked && !standingsChoice.checked;
   const drawChoice = $('#tv-view [value=results]');
   drawChoice.checked = results;
   drawChoice.disabled = !draws.some(adHoc);
@@ -359,12 +364,14 @@ $('#new-draw').addEventListener('click', (event) => openWithBonspiels(event.curr
 
 $('#tv-view').addEventListener('change', () => {
   const drawId = $('#tv-view [value=results]').checked ? $('#tv-draw').value : '';
-  const bonspielId = $('#tv-view [value=bonspiel]').checked ? $('#tv-bonspiel').value : '';
+  const standings = $('#tv-view [value=standings]').checked;
+  const bonspielId = standings || $('#tv-view [value=bonspiel]').checked ? $('#tv-bonspiel').value : '';
   const drawName = draws.find((draw) => draw.id === drawId)?.name;
   run(async () => {
-    await post('setTvView', drawId ? { drawId } : { bonspielId });
-    tvBonspiel = drawId ? `draw:${drawId}` : bonspielId;
-  }, drawId ? `TV shows the results of ${drawName}` : bonspielId ? `TV shows ${bonspielName(bonspielId)}` : 'TV shows the scoreboard');
+    await post('setTvView', drawId ? { drawId } : { bonspielId, standings });
+    tvBonspiel = drawId ? `draw:${drawId}` : standings && bonspielId ? `standings:${bonspielId}` : bonspielId;
+  }, drawId ? `TV shows the results of ${drawName}` : !bonspielId ? 'TV shows the scoreboard'
+    : standings ? `TV shows the standings of ${bonspielName(bonspielId)}` : `TV shows ${bonspielName(bonspielId)}`);
 });
 
 $('#draw-list').addEventListener('click', (event) => {
