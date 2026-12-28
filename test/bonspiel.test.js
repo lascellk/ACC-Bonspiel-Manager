@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   assignDraws, assignPools, buildGames, doubleKnockout, drawTimes, fixedGames, linkedGames, nextRound, pairRound, playoffGames, playoffSeeds,
-  drawResults, fullSchedule, poolStandings, roundRobin, standingGames, scheduleProblems, singleKnockout, sourceLabel, standings, swapGames, SHEETS,
+  drawResults, fullSchedule, poolStandings, typedPoints, roundRobin, standingGames, scheduleProblems, singleKnockout, sourceLabel, standings, swapGames, SHEETS,
 } from '../docs/js/bonspiel.js';
 
 const SIZES = [4, 7, 8, 12, 15, 16];
@@ -395,4 +395,25 @@ test('the schedule includes linked hand-made draws with teams, in order of start
   assert.deepEqual(fullSchedule(saved, linked).map((draw) => draw.id), ['h0', 'd1', 'd2', 'h3', 'dated']);
   assert.deepEqual(fullSchedule(saved).map((draw) => draw.id), ['d1', 'd2']);
   assert.deepEqual(fullSchedule([], linked.slice(0, 2)).map((draw) => draw.id), ['h0', 'h3']);
+});
+
+test('typed standings numbers move Pts unless Pts itself is typed', () => {
+  const s = { pointsWin: 5, pointsTie: 3, pointsLoss: 0, trackEnds: true, pointsPerEnd: 2, scorePoints: true, pointsPerScore: 0.5, drawToButton: true };
+  const worked = { won: 0, tied: 0, lost: 1, endsWon: 2, scored: 2, points: 5 };
+  assert.equal(typedPoints(worked, {}, s), 5);
+  assert.equal(typedPoints(worked, { endsWon: 3, scored: 4 }, s), 8); // +1 end x 2, +2 scored x 0.5
+  assert.equal(typedPoints(worked, { won: 1, lost: 0 }, s), 10);
+  assert.equal(typedPoints(worked, { dtb: 3 }, s), 8);
+  assert.equal(typedPoints(worked, { endsWon: 9, points: 7 }, s), 7);
+  // Ends and score only count when the bonspiel scores them.
+  assert.equal(typedPoints(worked, { endsWon: 3, scored: 4 }, { ...s, trackEnds: false, scorePoints: false }), 5);
+});
+
+test('standings use typed ends won and score in Pts', () => {
+  const teams = [{ id: 'a', name: 'A', seed: 1, standing: { endsWon: 3, scored: 4, diff: -2 } }, { id: 'b', name: 'B', seed: 2 }];
+  const game = { gameId: 'g1', team1Id: 'a', team2Id: 'b', phase: 'pool', final: true, hammer: 0,
+    ends: [{ team: 1, pts: 2 }, { team: 1, pts: 3 }, { team: 0, pts: 1 }, { team: 1, pts: 1 }, { team: 0, pts: 1 }] };
+  const s = { pointsWin: 5, pointsTie: 3, pointsLoss: 0, trackEnds: true, pointsPerEnd: 2, scorePoints: true, pointsPerScore: 0.5 };
+  const row = standings(teams, [game], s).find((item) => item.team.id === 'a');
+  assert.deepEqual([row.endsWon, row.scored, row.diff, row.points], [3, 4, -2, 8]);
 });

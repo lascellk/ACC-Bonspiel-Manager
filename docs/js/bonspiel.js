@@ -317,6 +317,19 @@ const endsWon = (game, side) => teamEnds(game, side).filter((pts) => pts > 0).le
 const cappedScore = (game, side, limit) => teamEnds(game, side)
   .reduce((sum, pts) => sum + (limit ? Math.min(pts, limit) : pts), 0);
 
+// Pts after an organiser's typed numbers. A typed Pts is kept as it is. Otherwise Pts is the one worked out
+// from the games, moved by each typed W, T, L, EW or Sc times what one is worth (EW and Sc only when the
+// bonspiel scores them), plus the typed DtB points, which are never worked out from the games.
+export function typedPoints(worked, typed, settings) {
+  if (Number.isFinite(typed.points)) return typed.points;
+  const change = (field, worth) => (Number.isFinite(typed[field]) ? (typed[field] - worked[field]) * (Number(worth) || 0) : 0);
+  let points = worked.points + change('won', settings.pointsWin) + change('tied', settings.pointsTie) + change('lost', settings.pointsLoss);
+  if (settings.trackEnds) points += change('endsWon', settings.pointsPerEnd);
+  if (settings.scorePoints) points += change('scored', settings.pointsPerScore ?? 1);
+  if (settings.drawToButton && Number.isFinite(typed.dtb)) points += typed.dtb;
+  return Math.round(points * 100) / 100;
+}
+
 // The numbers an organiser can type over. A team's standing holds only the ones changed.
 export const STANDING_FIELDS = ['played', 'won', 'tied', 'lost', 'endsWon', 'scored', 'dtb', 'points', 'diff'];
 
@@ -353,12 +366,11 @@ export function standings(teams, games, settings, opponents = teams) {
   rows.forEach((item) => {
     item.diff = item.pf - item.pa;
     item.dtb = 0;
+    const worked = { ...item };
     STANDING_FIELDS.forEach((field) => {
       if (Number.isFinite(item.team.standing?.[field])) item[field] = item.team.standing[field];
     });
-    // Draw to the button points are never worked out: the organiser types them in, and they add to Pts
-    // unless Pts itself was typed over.
-    if (settings.drawToButton && !Number.isFinite(item.team.standing?.points)) item.points = Math.round((item.points + item.dtb) * 100) / 100;
+    item.points = typedPoints(worked, item.team.standing || {}, settings);
   });
 
   const headToHead = (group) => {

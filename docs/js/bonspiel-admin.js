@@ -2,7 +2,7 @@
 import { configured, get, post } from './api.js';
 import {
   assignDraws, assignPools, buildGames, bySeed, DEFAULT_SETTINGS, drawTimes, flatGames, FORMATS, fullSchedule, makeTeams, MAX_TEAMS, nextRound, pairRound,
-  playoffSeeds, poolStandings, scheduleProblems, SHEETS, sourceLabel, STANDING_FIELDS, standingGames, standings, swapGames, teamNames,
+  playoffSeeds, poolStandings, scheduleProblems, SHEETS, sourceLabel, STANDING_FIELDS, standingGames, standings, swapGames, teamNames, typedPoints,
 } from './bonspiel.js';
 import { bracketHtml, scheduleHtml, standingsHtml } from './bonspiel-view.js';
 import { applyGameType, esc, gameTypeFields, loadLogos, logoHtml, logoOptions, notConfiguredNotice, requirePin, STOP_LIVE_WARNING, toast } from './view.js';
@@ -635,8 +635,12 @@ function standingsForm() {
   const games = standingGames(data);
   const worked = new Map(standings(data.teams.map((team) => ({ ...team, standing: {} })), games, settings).map((row) => [row.team.id, row]));
   const order = poolStandings(data.teams, games, settings).flatMap((group) => group.rows);
+  // An empty Pts box shows the points worked out with the other typed numbers in its row.
+  const hint = (team, field) => (field === 'points'
+    ? typedPoints(worked.get(team.id), { ...team.standing, points: undefined }, settings)
+    : worked.get(team.id)[field]);
   const box = (team, field) => `<td><input type="number" name="${esc(team.id)}.${field}" step="1" min="-999" max="999"
-    value="${team.standing?.[field] ?? ''}" placeholder="${worked.get(team.id)[field]}" aria-label="${esc(team.name)} ${STANDING_LABELS[field]}"></td>`;
+    value="${team.standing?.[field] ?? ''}" placeholder="${hint(team, field)}" aria-label="${esc(team.name)} ${STANDING_LABELS[field]}"></td>`;
   return `<form id="standings-form" class="panel">
     <div class="panel-head">
       <div><h2>Edit standings</h2><p>Type a number to replace the one worked out from the games. Leave a box empty to use the games.</p></div>
@@ -725,7 +729,24 @@ $('#content').addEventListener('change', (event) => {
   if (event.target.dataset.time !== undefined) preview[Number(event.target.dataset.time)].startsAt = event.target.value;
 });
 
+// While editing standings, an empty Pts box shows the points the typed numbers in its row add up to.
+function showTypedPoints(form, teamId) {
+  const box = form.elements[`${teamId}.points`];
+  if (!box) return;
+  const worked = standings(data.teams.map((team) => ({ ...team, standing: {} })), standingGames(data), data.bonspiel.settings)
+    .find((row) => row.team.id === teamId);
+  const typed = Object.fromEntries(STANDING_FIELDS
+    .map((field) => [field, form.elements[`${teamId}.${field}`]?.value ?? ''])
+    .filter(([, value]) => value !== '')
+    .map(([field, value]) => [field, Number(value)]));
+  box.placeholder = typedPoints({ ...worked, dtb: 0 }, { ...typed, points: undefined }, data.bonspiel.settings);
+}
+
 $('#content').addEventListener('input', (event) => {
+  if (event.target.form?.id === 'standings-form') {
+    showTypedPoints(event.target.form, event.target.name.slice(0, event.target.name.lastIndexOf('.')));
+    return;
+  }
   if (event.target.name !== 'madeName') return;
   const team = teamPreview.teams[Number(event.target.dataset.team)];
   team.name = event.target.value;
